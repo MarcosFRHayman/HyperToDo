@@ -1,0 +1,8 @@
+# Ignores venv
+*./venv/*
+
+# Ignores pycache
+*__pycache__/*
+
+# Ignores models
+models/*

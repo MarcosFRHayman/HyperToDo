@@ -1,0 +1,107 @@
+from datetime import datetime
+import locale
+
+
+def parse_date(date_str: str) -> datetime.date:
+    try:
+        date_str = substitute_month_name(date_str)
+        locale.setlocale(locale.LC_TIME, 'pt_BR.UTF-8')
+        return datetime.strptime(date_str, '%d de %m de %Y').date()
+    except ValueError:
+        print(f"Data inválida: {date_str}. Use o formato YYYY-MM-DD.")
+        return None
+
+def substitute_month_name(date_str: str) -> str:
+    date_tokens = date_str.split()
+    for i, token in enumerate(date_tokens):
+        if token in MONTH_TO_NUMBER:
+            date_tokens[i] = MONTH_TO_NUMBER[token]
+            return ' '.join(date_tokens)
+    return ' '.join(date_tokens)
+
+
+def str_to_number(s: str) -> int | None:
+    '''
+    Converts a Portuguese number name string to an integer.
+    works for integers from 0 to 999.999 
+    '''
+    try:
+        nums = s.split(' e ')
+        total = 0
+        current = 0
+        for num in nums:
+            num = num.strip()
+            if num in NAME_TO_NUMBER.keys():
+                value = NAME_TO_NUMBER[num]
+                if value == 1000:
+                    if current == 0:
+                        current = 1
+                    current *= value
+                else:
+                    current += value
+        total += current
+        return total
+    except ValueError:
+        print(f"Valor inválido: {s}. Use um número inteiro.")
+        return None
+
+MONTH_TO_NUMBER = {
+    'janeiro': '01',
+    'fevereiro': '02',
+    'março': '03',
+    'abril': '04',
+    'maio': '05',
+    'junho': '06',
+    'julho': '07',
+    'agosto': '08',
+    'setembro': '09',
+    'outubro': '10',
+    'novembro': '11',
+    'dezembro': '12'
+}
+
+NAME_TO_NUMBER = {
+    'zero': 0,
+    'um': 1,
+    'dois': 2,
+    'três': 3,
+    'quatro': 4,
+    'cinco': 5,
+    'seis': 6,
+    'sete': 7,
+    'oito': 8,
+    'nove': 9,
+    'dez': 10,
+    'onze': 11,
+    'doze': 12,
+    'treze': 13,
+    'quatorze': 14,
+    'quinze': 15,
+    'dezesseis': 16,
+    'dezessete': 17,
+    'dezoito': 18,
+    'dezenove': 19,
+    'vinte': 20,
+    'trinta': 30,
+    'quarenta': 40,
+    'cinquenta': 50,
+    'sessenta': 60,
+    'setenta': 70,
+    'oitenta': 80,
+    'noventa': 90,
+    'cem': 100,
+    'cento': 100,
+    'duzentos': 200,
+    'trezentos': 300,
+    'quatrocentos': 400,
+    'quinhentos': 500,
+    'seiscentos': 600,
+    'setecentos': 700,
+    'oitocentos': 800,
+    'novecentos': 900,
+    'mil': 1000
+}
+
+if __name__ == "__main__":
+    print(parse_date("20 de agosto de 2024"))
+    print(str_to_number("duzentos e cinquenta e seis"))
