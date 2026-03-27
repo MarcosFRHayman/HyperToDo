@@ -21,6 +21,7 @@ global_holder = {
 }
 
 def main():
+    set_text_interface()
     while True:
         audio_input = configuration.input_read()
         computador_ratio = fuzz.partial_ratio('computador', audio_input)
@@ -37,8 +38,9 @@ def main():
                       "listar tarefas": lambda: function_queue([list_tasks_menu_action, tasks_menu]),
                       "ver tarefa": lambda: function_queue([view_task_menu_action, tasks_menu]),
                       "editar tarefa": lambda: function_queue([edit_task_menu_action, tasks_menu]),
+                      "planejar tarefas": lambda: function_queue([None, tasks_menu]),
                       "configurar reconhecimento de voz":  voice_recognition_menu,
-                      "configurar tipo de interface": interface_type_menu
+                      "configurar tipo de interface": interface_type_menu,
                       },
                        secondary_options=SECONDARY_MAIN_OPTIONS)
 
@@ -63,7 +65,6 @@ def register_task_menu_action():
     print('Criando tarefa')
     task = {}
     task['name'] = configuration.input_read('Nome da tarefa', feedback=True)
-    task['alarm'] = configuration.input_read('Alarme?', feedback=True)
     task['scheduled_date'] = configuration.input_read('Data Prazo', feedback=True)
     task['scheduled_time'] = configuration.input_read('Horário Prazo', feedback=True)
     repository.insert_task(task)
@@ -101,6 +102,9 @@ def edit_task_menu_action():
     else:
         configuration.output_write('Tarefa não encontrada')
         return 'Tarefa não encontrada'
+
+def plan_task_menu_action():
+    pass
 
 def configuration_menu():
     menuManager.createMenu("Configurações", options={
