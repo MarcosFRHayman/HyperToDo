@@ -2,9 +2,9 @@
 - [x] Add tasks templates
 - [x] Add tasks categories
 - [X] Add Operational Research fields (esforço físico e mental, duração, urgência, importância, tipo de incremento da urgência, tipo de incremento do esforço mental)
-- [ ] Register categories and templates
+- [x] Register categories and templates
 - [ ] Define priority function (takes in urgência e importância)
-- [ ] Research Simplex and Simplex implementations
-- [ ] Apply Operational Research to maximize priority of tasks using esforço físico e mental and time as restrictions
+- [x] Research Simplex and Simplex implementations
+- [x] Apply Operational Research to maximize priority of tasks using esforço físico e mental and time as restrictions
 - [ ] Create an inventory system
 - [ ] Create a budgeting system

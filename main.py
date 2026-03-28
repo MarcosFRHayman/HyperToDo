@@ -4,6 +4,7 @@ import repository
 from configuration import Configuration
 import menuManager
 from util import function_queue
+from planner import calculate_optimal_combination_of_tasks
 
 from fuzzywuzzy import fuzz
 from vosk import SetLogLevel
@@ -38,7 +39,7 @@ def main():
                       "listar tarefas": lambda: function_queue([list_tasks_menu_action, tasks_menu]),
                       "ver tarefa": lambda: function_queue([view_task_menu_action, tasks_menu]),
                       "editar tarefa": lambda: function_queue([edit_task_menu_action, tasks_menu]),
-                      "planejar tarefas": lambda: function_queue([None, tasks_menu]),
+                      "planejar tarefas": lambda: function_queue([plan_task_menu_action, tasks_menu]),
                       "configurar reconhecimento de voz":  voice_recognition_menu,
                       "configurar tipo de interface": interface_type_menu,
                       },
@@ -58,6 +59,7 @@ def tasks_menu():
         'listar': list_tasks_menu_action,
         'ver': view_task_menu_action,
         'editar': edit_task_menu_action,
+        'planejar': plan_task_menu_action,
         'sair': lambda: configuration.output_write('Voltando ao menu principal')
     })
 
@@ -104,7 +106,10 @@ def edit_task_menu_action():
         return 'Tarefa não encontrada'
 
 def plan_task_menu_action():
-    pass
+    tasks = repository.select_tasks_for_today_or_not_scheduled_with_importance()
+    optimized_tasks = calculate_optimal_combination_of_tasks(tasks, 10, 10, 300)
+    for task in optimized_tasks:
+        print(task)
 
 def configuration_menu():
     menuManager.createMenu("Configurações", options={

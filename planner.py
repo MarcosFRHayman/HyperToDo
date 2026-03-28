@@ -40,4 +40,4 @@ def calculate_current_urgency(task):
     return task["initial_urgency"]
 
 def calculate_current_priority(task):
-    return task["importance"] + calculate_current_priority(task)
+    return task["importance"] + calculate_current_urgency(task)

@@ -15,7 +15,7 @@ def select_all_tasks():
     except sqlite3.OperationalError as e:
         print(f"An error occurred: {e}")
 
-def select_tasks_for_today_or_not_scheduled_with_importance():
+def select_tasks_for_today_or_not_scheduled_with_importance() -> list[sqlite3.Row]:
     try:
         with sqlite3.connect('todolist.db', detect_types=sqlite3.PARSE_DECLTYPES) as conn:
             conn.row_factory = sqlite3.Row
@@ -23,13 +23,13 @@ def select_tasks_for_today_or_not_scheduled_with_importance():
             cursor.execute('''
                             SELECT t.id, t.name, t.scheduled_date, t.scheduled_time, 
                             t.physical_energy_cost, t.initial_mental_energy_cost, duration, t.initial_urgency,
-                            t.urgency_function, t.importance_function, o.importance + t.importance as importance,
+                            t.urgency_function, t.importance_function, o.importance + t.importance as importance
                             FROM tasks t
-                            INNER JOIN objectives o on o.id = t.objective_id
-                            WHERE (t.schedule_dated = ?
+                            LEFT JOIN objectives o on o.id = t.objective_id
+                            WHERE (t.scheduled_date = strftime('%d/%m/%Y',date('now'))
                                     OR t.scheduled_date is NULL)
                                 AND t.completed_on is null
-                           ''', date.today())
+                           ''')
             results = cursor.fetchall()
             cursor.close()
             return results
