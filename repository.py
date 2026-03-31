@@ -43,9 +43,9 @@ def insert_task(task):
             cursor = conn.cursor()
             alarm = True if task['alarm'].lower() == 'sim' else False
             cursor.execute('''
-                INSERT INTO tasks (name, alarm, scheduled_date, scheduled_time)
-                VALUES (?, ?, ?, ?)
-            ''', (task['name'], alarm, task['scheduled_date'], task['scheduled_time']))
+                INSERT INTO tasks (name, created_date, scheduled_date, scheduled_time, physical_energy_cost, initial_mental_energy_cost, duration, initial_urgency, urgency_function, importance, importance_function, objective_id)
+                VALUES (?, date('now'), ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            ''', (task['name'], task['scheduled_date'], task['scheduled_time'], task['physical_energy_cost'], task['initial_mental_energy_cost'], task['duration'], task['initial_urgency'], task['urgency_function'], task['importance'], task['importance_function'], task['objective_id']))
             conn.commit()
             cursor.close()
     except sqlite3.OperationalError as e:
@@ -83,6 +83,100 @@ def update_task(task):
             cursor.close()
     except sqlite3.OperationalError as e:
         print(f"An error occurred: {e}")
+
+def generate_task_based_on_template(template_id):
+    try:
+        with sqlite3.connect('todolist.db', detect_types=sqlite3.PARSE_DECLTYPES) as conn:
+            cursor = conn.cursor()
+            cursor.execute('''
+                INSERT INTO tasks (name, created_date, scheduled_time, physical_energy_cost, initial_mental_energy_cost, duration, initial_urgency, urgency_function, importance, importance_function, objective_id)
+                SELECT name, date('now'), scheduled_time, physical_energy_cost, initial_mental_energy_cost, duration, initial_urgency, urgency_function, importance, mental_energy_cost_function, objective_id
+                FROM task_templates
+                WHERE id = ?
+            ''', (template_id,))
+            conn.commit()
+            cursor.close()
+            return True
+    except sqlite3.OperationalError as e:
+        print(f"An error occurred: {e}")
+        return False
+
+def get_task_template_by_name(name: str):
+    try:
+        with sqlite3.connect('todolist.db', detect_types=sqlite3.PARSE_DECLTYPES) as conn:
+            conn.row_factory = sqlite3.Row
+            cursor = conn.cursor()
+            cursor.execute(
+                """
+                SELECT * FROM task_templates WHERE lower(name) = ? 
+                """, (name.strip().lower(),))
+            result = cursor.fetchone()
+            cursor.close()
+            return result
+    except sqlite3.OperationalError as e:
+        print(f"An error occurred: {e}")
+
+def get_function_by_name(name: str):
+    try:
+        with sqlite3.connect('todolist.db', detect_types=sqlite3.PARSE_DECLTYPES) as conn:
+            conn.row_factory = sqlite3.Row
+            cursor = conn.cursor()
+            cursor.execute(
+                """
+                SELECT * FROM functions WHERE lower(name) = ? 
+                """, (name.strip().lower(),))
+            result = cursor.fetchone()
+            cursor.close()
+            return result
+    except sqlite3.OperationalError as e:
+        print(f"An error occurred: {e}")
+
+objective_id_cache = {}
+
+def get_objective_id_by_name(name: str):
+    if name not in objective_id_cache:
+        try:
+            with sqlite3.connect('todolist.db', detect_types=sqlite3.PARSE_DECLTYPES) as conn:
+                conn.row_factory = sqlite3.Row
+                cursor = conn.cursor()
+                cursor.execute(
+                    """
+                    SELECT id, name FROM objectives
+                    """)
+                result = cursor.fetchall()
+                cursor.close()
+                if result:
+                    for row in result:
+                        objective_id_cache[row['name']] = row['id']
+                    return objective_id_cache.get(name, None)
+                else:
+                    return None
+        except sqlite3.OperationalError as e:
+            print(f"An error occurred: {e}")
+
+def get_objective_name_by_id(objective_id: int):
+    if objective_id not in objective_id_cache.values():
+        try:
+            with sqlite3.connect('todolist.db', detect_types=sqlite3.PARSE_DECLTYPES) as conn:
+                conn.row_factory = sqlite3.Row
+                cursor = conn.cursor()
+                cursor.execute(
+                    """
+                    SELECT id, name FROM objectives
+                    """)
+                result = cursor.fetchall()
+                cursor.close()
+                if result:
+                    for row in result:
+                        objective_id_cache[row['name']] = row['id']
+                    for name, id in objective_id_cache.items():
+                        if id == objective_id:
+                            return name
+                    return None
+                else:
+                    return None
+        except sqlite3.OperationalError as e:
+            print(f"An error occurred: {e}")
 
 if __name__ == "__main__":
     select_all_tasks()

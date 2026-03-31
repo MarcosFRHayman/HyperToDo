@@ -6,6 +6,9 @@ def parse_date(date_str: str) -> datetime.date:
     try:
         date_str = substitute_month_name(date_str)
         locale.setlocale(locale.LC_TIME, 'pt_BR.UTF-8')
+        date_numbers = date_str.split('de')
+        for number in date_numbers:
+            date_str = date_str.replace(number, str_to_number(number.strip()))
         return datetime.strptime(date_str, '%d de %m de %Y').date()
     except ValueError:
         print(f"Data inválida: {date_str}. Use o formato YYYY-MM-DD.")
@@ -31,8 +34,12 @@ def str_to_number(s: str) -> int | None:
         current = 0
         for num in nums:
             num = num.strip()
-            if num in NAME_TO_NUMBER.keys():
-                value = NAME_TO_NUMBER[num]
+            try:                
+                value = int(num)
+            except ValueError:
+                if num in NAME_TO_NUMBER.keys():
+                    value = NAME_TO_NUMBER[num]
+            if value is not None:
                 if value == 1000:
                     if current == 0:
                         current = 1
