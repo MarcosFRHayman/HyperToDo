@@ -114,17 +114,19 @@ def mark_task_as_completed(task_id):
             ''', (task_id,))
             conn.commit()
             cursor.close()
+            return True
     except sqlite3.OperationalError as e:
         print(f"An error occurred: {e}")
+        return False
 
-def delete_task(task_id):
+def delete_task_by_name(name):
     try:
         with sqlite3.connect('todolist.db', detect_types=sqlite3.PARSE_DECLTYPES) as conn:
             cursor = conn.cursor()
             cursor.execute('''
                 DELETE FROM tasks 
-                WHERE id = ?
-            ''', (task_id,))
+                WHERE name = ?
+            ''', (name,))
             conn.commit()
             cursor.close()
     except sqlite3.OperationalError as e:
@@ -175,6 +177,20 @@ def insert_task_template(template):
                 INSERT INTO task_templates (name, scheduled_time, physical_energy_cost, initial_mental_energy_cost, duration, initial_urgency, urgency_function, importance, mental_energy_cost_function, objective_id)
                 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
             ''', (template['name'], template['scheduled_time'], template['physical_energy_cost'], template['initial_mental_energy_cost'], template['duration'], template['initial_urgency'], template['urgency_function'], template['importance'], template['importance_function'], template['objective_id']))
+            conn.commit()
+            cursor.close()
+    except sqlite3.OperationalError as e:
+        print(f"An error occurred: {e}")
+
+def update_task_template(template):
+    try:
+        with sqlite3.connect('todolist.db', detect_types=sqlite3.PARSE_DECLTYPES) as conn:
+            cursor = conn.cursor()
+            cursor.execute('''
+                UPDATE task_templates 
+                SET name = ?, scheduled_time = ?, physical_energy_cost = ?, initial_mental_energy_cost = ?, duration = ?, initial_urgency = ?, urgency_function = ?, importance = ?, mental_energy_cost_function = ?, objective_id = ?
+                WHERE id = ?
+            ''', (template['name'], template['scheduled_time'], template['physical_energy_cost'], template['initial_mental_energy_cost'], template['duration'], template['initial_urgency'], template['urgency_function'], template['importance'], template['importance_function'], template['objective_id'], template['id']))
             conn.commit()
             cursor.close()
     except sqlite3.OperationalError as e:

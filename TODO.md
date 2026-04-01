@@ -3,7 +3,12 @@
 - [x] Add tasks categories
 - [X] Add Operational Research fields (esforço físico e mental, duração, urgência, importância, tipo de incremento da urgência, tipo de incremento do esforço mental)
 - [x] Register categories and templates
-- [ ] Define priority function (takes in urgência e importância)
+- [x] Define priority function (takes in urgência e importância)
+- [ ] Add task template CRUD operations
+    - [x] Create
+    - [x] Read
+    - [x] Update
+    - [ ] Delete
 - [x] Research Simplex and Simplex implementations
 - [x] Apply Operational Research to maximize priority of tasks using esforço físico e mental and time as restrictions
 - [ ] Create an inventory system
