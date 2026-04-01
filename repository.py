@@ -1,6 +1,11 @@
 import sqlite3
 from datetime import date
 
+
+#-----------------------------------------------------------------------------------------------------------------------------------
+#               TASKS
+#-----------------------------------------------------------------------------------------------------------------------------------
+
 def select_all_tasks():
     try:
         with sqlite3.connect('todolist.db',
@@ -84,6 +89,52 @@ def update_task(task):
     except sqlite3.OperationalError as e:
         print(f"An error occurred: {e}")
 
+def mark_task_as_started(task_id):
+    try:
+        with sqlite3.connect('todolist.db', detect_types=sqlite3.PARSE_DECLTYPES) as conn:
+            cursor = conn.cursor()
+            cursor.execute('''
+                UPDATE tasks 
+                SET started_on = date('now')
+                WHERE id = ?
+            ''', (task_id,))
+            conn.commit()
+            cursor.close()
+    except sqlite3.OperationalError as e:
+        print(f"An error occurred: {e}")
+
+def mark_task_as_completed(task_id):
+    try:
+        with sqlite3.connect('todolist.db', detect_types=sqlite3.PARSE_DECLTYPES) as conn:
+            cursor = conn.cursor()
+            cursor.execute('''
+                UPDATE tasks 
+                SET completed_on = date('now')
+                WHERE id = ?
+            ''', (task_id,))
+            conn.commit()
+            cursor.close()
+    except sqlite3.OperationalError as e:
+        print(f"An error occurred: {e}")
+
+def delete_task(task_id):
+    try:
+        with sqlite3.connect('todolist.db', detect_types=sqlite3.PARSE_DECLTYPES) as conn:
+            cursor = conn.cursor()
+            cursor.execute('''
+                DELETE FROM tasks 
+                WHERE id = ?
+            ''', (task_id,))
+            conn.commit()
+            cursor.close()
+    except sqlite3.OperationalError as e:
+        print(f"An error occurred: {e}")
+
+#-----------------------------------------------------------------------------------------------------------------------------------
+#               TASK TEMPLATES
+#-----------------------------------------------------------------------------------------------------------------------------------
+
+
 def generate_task_based_on_template(template_id):
     try:
         with sqlite3.connect('todolist.db', detect_types=sqlite3.PARSE_DECLTYPES) as conn:
@@ -116,20 +167,22 @@ def get_task_template_by_name(name: str):
     except sqlite3.OperationalError as e:
         print(f"An error occurred: {e}")
 
-def get_function_by_name(name: str):
+def insert_task_template(template):
     try:
         with sqlite3.connect('todolist.db', detect_types=sqlite3.PARSE_DECLTYPES) as conn:
-            conn.row_factory = sqlite3.Row
             cursor = conn.cursor()
-            cursor.execute(
-                """
-                SELECT * FROM functions WHERE lower(name) = ? 
-                """, (name.strip().lower(),))
-            result = cursor.fetchone()
+            cursor.execute('''
+                INSERT INTO task_templates (name, scheduled_time, physical_energy_cost, initial_mental_energy_cost, duration, initial_urgency, urgency_function, importance, mental_energy_cost_function, objective_id)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            ''', (template['name'], template['scheduled_time'], template['physical_energy_cost'], template['initial_mental_energy_cost'], template['duration'], template['initial_urgency'], template['urgency_function'], template['importance'], template['importance_function'], template['objective_id']))
+            conn.commit()
             cursor.close()
-            return result
     except sqlite3.OperationalError as e:
         print(f"An error occurred: {e}")
+
+#-----------------------------------------------------------------------------------------------------------------------------------
+#               OBJECTIVES
+#-----------------------------------------------------------------------------------------------------------------------------------
 
 objective_id_cache = {}
 
@@ -177,6 +230,42 @@ def get_objective_name_by_id(objective_id: int):
                     return None
         except sqlite3.OperationalError as e:
             print(f"An error occurred: {e}")
+
+#-----------------------------------------------------------------------------------------------------------------------------------
+#               FUNCTIONS
+#-----------------------------------------------------------------------------------------------------------------------------------
+
+def get_function_by_id(function_id: int):
+    try:
+        with sqlite3.connect('todolist.db', detect_types=sqlite3.PARSE_DECLTYPES) as conn:
+            conn.row_factory = sqlite3.Row
+            cursor = conn.cursor()
+            cursor.execute(
+                """
+                SELECT * FROM functions WHERE id = ?
+                """, (function_id,))
+            result = cursor.fetchone()
+            cursor.close()
+            return result
+    except sqlite3.OperationalError as e:
+        print(f"An error occurred: {e}")
+
+def get_function_by_name(name: str):
+    try:
+        with sqlite3.connect('todolist.db', detect_types=sqlite3.PARSE_DECLTYPES) as conn:
+            conn.row_factory = sqlite3.Row
+            cursor = conn.cursor()
+            cursor.execute(
+                """
+                SELECT * FROM functions WHERE lower(name) = ? 
+                """, (name.strip().lower(),))
+            result = cursor.fetchone()
+            cursor.close()
+            return result
+    except sqlite3.OperationalError as e:
+        print(f"An error occurred: {e}")
+
+
 
 if __name__ == "__main__":
     select_all_tasks()

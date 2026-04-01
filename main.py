@@ -25,6 +25,10 @@ global_holder = {
     "exit_program": False
 }
 
+available_time = 960 # 8 hours
+available_physical_energy = 30
+available_mental_energy = 30
+
 def main():
     start_as_text = True
     if start_as_text:
@@ -187,7 +191,7 @@ def plan_task_menu_action():
     tasks = repository.select_tasks_for_today_or_not_scheduled_with_importance()
     for task in tasks:
         configuration.output_write(f"Tarefa: {task['name']}, duração: {task['duration']} min, físico: {task['physical_energy_cost']}, mental: {task['initial_mental_energy_cost']}")
-    optimized_tasks = get_tasks_to_do(tasks, 25, 25, 300)
+    optimized_tasks = get_tasks_to_do(tasks, available_mental_energy, available_physical_energy, available_time)
     for optimized_task in optimized_tasks:
         task = optimized_task["task"]
         configuration.output_write(f"Tarefa: {task['name']}, prioridade: {optimized_task['priority']}, duração: {task['duration']} min, físico: {task['physical_energy_cost']}, mental: {task['initial_mental_energy_cost']}")
