@@ -196,6 +196,23 @@ def update_task_template(template):
     except sqlite3.OperationalError as e:
         print(f"An error occurred: {e}")
 
+def delete_task_template_by_name(name) -> bool:
+    try:
+        with sqlite3.connect('todolist.db', detect_types=sqlite3.PARSE_DECLTYPES) as conn:
+            cursor = conn.cursor()
+            cursor.execute('''
+                DELETE FROM task_templates
+                WHERE name = ?
+            ''', (name,))
+            conn.commit()
+            cursor.close()
+            return True
+    except sqlite3.OperationalError as e:
+        print(f"An error occurred: {e}")
+        return False
+
+
+
 #-----------------------------------------------------------------------------------------------------------------------------------
 #               OBJECTIVES
 #-----------------------------------------------------------------------------------------------------------------------------------

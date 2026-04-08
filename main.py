@@ -63,7 +63,9 @@ def main():
                       "configurar tipo de interface": interface_type_menu,
                       "criar template de tarefa": lambda: function_queue([create_task_template_menu, task_template_menu]),
                       "listar templates de tarefa":  lambda: function_queue([list_task_templates_menu, task_template_menu]),
-                       "ver template de tarefa": lambda: function_queue([get_task_template_menu, task_template_menu])
+                      "ver template de tarefa": lambda: function_queue([get_task_template_menu, task_template_menu]),
+                      "editar template de tarefa": lambda: function_queue([edit_task_template_menu, task_template_menu]),
+                      "deletar template de tarefa": lambda: function_queue([delete_task_template_menu_action, task_template_menu])
                       },
                        secondary_options=SECONDARY_MAIN_OPTIONS)
 
@@ -288,6 +290,8 @@ def task_template_menu():
         "registrar": create_task_template_menu,
         "listar": list_task_templates_menu,
         "ver": get_task_template_menu,
+        "editar": edit_task_template_menu,
+        "deletar": delete_task_template_menu_action
     })
 
 def create_task_template_menu():
@@ -346,7 +350,7 @@ def edit_task_template_menu():
             column_ratio = fuzz.partial_ratio(column, column_name)
             if column_ratio > ACCEPTANCE_RATIO:
                 at_least_one_column_ratio = True
-                return edit_task_column(template, column)
+                return edit_task_template_column(template, column)
         
         if at_least_one_column_ratio == False:
             confirmation = configuration.input_read('Coluna não reconhecida, deseja editar todas as colunas? (sim/não)', feedback=True)
@@ -384,6 +388,14 @@ def edit_task_template_column(template, column):
     elif column == 'objetivo relacionado':
         template['objective_id'] = repository.get_objective_id_by_name(configuration.input_read('Nome do objetivo relacionado', feedback=True))
     return 'Template editado'
+
+def delete_task_template_menu_action():
+    name = configuration.input_read('Nome do template a ser excluído\n', feedback=True)
+    success = repository.delete_task_by_name(name)
+    if success:
+        return 'Template excluído com sucesso'
+    else:
+        return 'Erro ao excluir template'
 
 def set_audio_as_vosk():
     audio.recognize_configuration = lambda microphone, audio: microphone.recognize_vosk(audio)
