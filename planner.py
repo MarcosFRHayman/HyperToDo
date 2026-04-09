@@ -1,9 +1,13 @@
 from datetime import datetime
-from repository import get_function_by_id
+from repository import get_function_by_id, get_tasks_completed_today, get_tasks_started_today
 from math import log, exp
 
 urgency_weight = 1.0
-importance_weight = 1.0
+importance_weight = 50.0
+
+max_physical_energy = 30
+max_mental_energy = 30
+
 
 def calculate_optimal_combination_of_tasks(tasks: list, mental_budget: int, physical_budget: int, time_constraint: int):
     print("Start\n")
@@ -26,26 +30,32 @@ def calculate_optimal_combination_of_tasks(tasks: list, mental_budget: int, phys
                 current_mental_cost += task["initial_mental_energy_cost"]
                 current_physical_cost += task["physical_energy_cost"]
                 time_cost += task["duration"]
+                # if the task already started today, we reduce the duration from the time difference since the moment it started
+                if task["started_on"] is not None:
+                    started_on = datetime.strptime(task["started_on"], "%Y-%m-%d %H:%M:%S")
+                    time_diff = (datetime.now() - started_on).total_seconds() // 60
+                    time_cost -= time_diff
                 if (current_mental_cost > mental_budget) or (current_physical_cost > physical_budget) or (time_cost > time_constraint):
                     exceeded = True
                     break
-        print(f"Current solution: {current_solution}, exceeded: {exceeded}, priority value: {priority_value}, mental cost: {current_mental_cost}, physical cost: {current_physical_cost}, time cost: {time_cost}")
+        #print(f"Current solution: {current_solution}, exceeded: {exceeded}, priority value: {priority_value}, mental cost: {current_mental_cost}, physical cost: {current_physical_cost}, time cost: {time_cost}")
         if not exceeded and priority_value > best_priority:
             best_solution = current_solution.copy()
             best_priority = priority_value
     task_solution = []
+    discarded_tasks = []
     for i, value in enumerate(best_solution):
         if value:
             task_solution.append(tasks[i])
+        else:
+            discarded_tasks.append(tasks[i])
     print(f"\nBest solution: {best_solution}, Best priority: {best_priority}\n")
-    return task_solution
+    return (sorted(task_solution, key=lambda x: x["priority"], reverse=True), discarded_tasks)
 
 def calculate_current_urgency(task, now: datetime = None) -> float:
-    print(now)
     if now is None:
         now = datetime.now()
     scheduled_time = datetime.strptime(task["scheduled_time"], "%H:%M:%S").replace(year=now.year, month=now.month, day=now.day)
-    print(scheduled_time)
     if now <= scheduled_time:
         return task["initial_urgency"]
     urgency_function = get_function_by_id(task["urgency_function"])
@@ -66,9 +76,10 @@ def calculate_urgency_in_time(now: datetime, scheduled_time: datetime, initial_u
     return value
 
 def calculate_current_priority(task):
-    return importance_weight * task["importance"] + urgency_weight * calculate_current_urgency(task, datetime.now().replace(hour=7, minute=0, second=0))
+    return importance_weight * task["importance"] + urgency_weight * calculate_current_urgency(task, datetime.now())
 
 def get_tasks_to_do(tasks: list, mental_budget: int, physical_budget: int, time_constraint: int):
+    process_start = datetime.now()
     parent_tasks = []
     for task in tasks:
         parent_task = {
@@ -77,7 +88,32 @@ def get_tasks_to_do(tasks: list, mental_budget: int, physical_budget: int, time_
         }
         parent_tasks.append(parent_task)
     #sorted_tasks = sorted(tasks, key=lambda x: x["priority"], reverse=True)
-    return calculate_optimal_combination_of_tasks(parent_tasks, mental_budget, physical_budget, time_constraint)
+    solution = calculate_optimal_combination_of_tasks(parent_tasks, mental_budget, physical_budget, time_constraint)
+    process_end = datetime.now()
+    print(f"Process time: {process_end - process_start}")
+    return solution
+
+# Deduces the available time in minutes in the time of day, until 22:00
+def get_time_constraint():
+    now = datetime.now()
+    end_of_day = now.replace(hour=22, minute=0, second=0, microsecond=0)
+    print(f"Current time: {now}, End of day: {end_of_day}")
+    time_diff = (end_of_day - now).total_seconds() // 60
+    return time_diff
+
+# Deduces the available mental and physical energy for the day, based on the tasks already completed and started
+def get_mental_and_physical_budget() -> tuple[int, int]:
+    now = datetime.now()
+    physical_energy_spent = 0
+    mental_energy_spent = 0
+    completed_tasks = get_tasks_completed_today()
+    for task in completed_tasks:
+        physical_energy_spent += task["physical_energy_cost"]
+        mental_energy_spent += task["initial_mental_energy_cost"]
+        mental_energy_spent += task["initial_mental_energy_cost"]
+    print(f"Physical energy spent: {physical_energy_spent}, Mental energy spent: {mental_energy_spent}")
+    return (max_physical_energy - physical_energy_spent, max_mental_energy - mental_energy_spent)
+
 
 def binary_add_one(binary_list: list[bool]):
     for i in range(len(binary_list)):

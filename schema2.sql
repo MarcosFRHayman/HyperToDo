@@ -31,7 +31,7 @@ CREATE TABLE task_templates (id integer constraint pk_task_template primary key 
 CREATE TABLE tasks (
     id INTEGER CONSTRAINT pk_tasks PRIMARY KEY ASC AUTOINCREMENT,
     name TEXT NOT NULL,
-    scheduled_date DATE,
+    scheduled_date TEXT,
     scheduled_time TEXT, 
     physical_energy_cost float not null default 0.0, 
     initial_mental_energy_cost float not null default 0.0, 
@@ -39,6 +39,7 @@ CREATE TABLE tasks (
     duration int not null default 0.0, 
     initial_urgency float not null default 0.0, 
     current_urgency float not null default 0.0, 
+    urgency_function constraint fk_task_urgency_function references functions,
     completed_on date_time, 
     started_on date_time, 
     mental_energy_cost_function constraint fk_task_urgency_function references functions, 
@@ -193,8 +194,11 @@ INSERT INTO task_templates (
     2.0, 60, 3.0,
     0, 1, 9, 1),
     ('Ir ao hortifruti', '08:00:00', 5.0, --26
-    2.0, 45, 4.0,
-    0, 1, 8, 1);
+    2.0, 70, 3.0,
+    0, 1, 8, 1),
+    ('Cozinhar', '20:00:00', 7.0,
+    5.0, 120, 5.0,
+    0, 3, 8, 2);
 
     --name, scheduled_time, physical_energy_cost,
     --initial_mental_energy_cost, duration, initial_urgency,
@@ -222,7 +226,7 @@ INSERT INTO task_templates (
     (1, 19), -- Tomar café da manhã
     (1, 20), -- Almoçar
     (1, 21), -- Lanchar
-    (1, 22), -- Jantar
+    (1, 22); -- Jantar
 
     --Rotina Semanal
     INSERT INTO schedule_days (schedule_id, day) VALUES
@@ -261,10 +265,10 @@ INSERT INTO task_templates (
     (6, 8), -- Taekwondo
     (6, 9), -- Terapia
     -- Sem data específica
-    (7, 23), -- Faxinar
-    (7, 24), -- Limpar o banheiro
-    (7, 25), -- Limpar a cozinha
-    (7, 26); -- Ir ao hortifruti
+    (9, 23), -- Faxinar
+    (9, 24), -- Limpar o banheiro
+    (9, 25), -- Limpar a cozinha
+    (9, 26); -- Ir ao hortifruti
 
 -- Selects para verificar os dados inseridos
 SELECT s.name AS schedule_name, sd.day, tt.name AS task_name
@@ -273,7 +277,7 @@ JOIN schedule_days sd ON s.id = sd.schedule_id
 JOIN schedule_days_task_templates sdt ON sd.id = sdt.schedule_day_id
 JOIN task_templates tt ON sdt.task_template_id = tt.id
 WHERE s.id = 2 -- Rotina Semanal
-    and sd.day = 2 -- Segunda-feira
+    and sd.day = 0 -- Segunda-feira
 ORDER BY s.id, sd.day, tt.id;
 
 

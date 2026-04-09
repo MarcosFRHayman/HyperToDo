@@ -5,7 +5,7 @@ from configuration import Configuration
 import menuManager
 from util import function_queue
 import util
-from planner import get_tasks_to_do
+from planner import get_mental_and_physical_budget, get_tasks_to_do, get_time_constraint
 from date_util import parse_date
 
 from fuzzywuzzy import fuzz
@@ -25,15 +25,11 @@ global_holder = {
     "exit_program": False
 }
 
-available_time = 960 # 8 hours
-available_physical_energy = 30
-available_mental_energy = 30
-
 def main():
     start_as_text = True
     if start_as_text:
         set_text_interface()
-    while True:
+    while not global_holder["exit_program"]:
         if not start_as_text:
             audio_input = configuration.input_read()
             computador_ratio = fuzz.partial_ratio('computador', audio_input)
@@ -42,32 +38,32 @@ def main():
             start_as_text = False
         if (computador_ratio > ACCEPTANCE_RATIO):
             configuration.output_write('Sim')
-            while not global_holder["exit_program"]:
-                print('Aguardando comando')
-                menuManager.createMenu("Menu Principal", options=
-                    {"cancelar": cancel_menu_action,
-                      "pare": stop_menu_action,
-                      "tarefa": tasks_menu,
-                      "template": task_template_menu,
-                      "configurar": configuration_menu,
-                      "registrar tarefa": lambda: function_queue([register_task_menu_action, tasks_menu]),
-                      "listar tarefas": lambda: function_queue([list_tasks_menu_action, tasks_menu]),
-                      "ver tarefa": lambda: function_queue([view_task_menu_action, tasks_menu]),
-                      "editar tarefa": lambda: function_queue([edit_task_menu_action, tasks_menu]),
-                      "planejar tarefas": lambda: function_queue([plan_task_menu_action, tasks_menu]),
-                      "excluir tarefa": lambda: function_queue([delete_task_menu_action, tasks_menu]),
-                      "concluir tarefa": lambda: function_queue([mark_task_as_completed_menu_action, tasks_menu]),
-                      "iniciar tarefa": lambda: function_queue([mark_task_as_started_menu_action, tasks_menu]),
-                      "criar tarefa baseada em template": lambda: function_queue([create_task_based_on_template_menu_action, tasks_menu]),
-                      "configurar reconhecimento de voz":  voice_recognition_menu,
-                      "configurar tipo de interface": interface_type_menu,
-                      "criar template de tarefa": lambda: function_queue([create_task_template_menu, task_template_menu]),
-                      "listar templates de tarefa":  lambda: function_queue([list_task_templates_menu, task_template_menu]),
-                      "ver template de tarefa": lambda: function_queue([get_task_template_menu, task_template_menu]),
-                      "editar template de tarefa": lambda: function_queue([edit_task_template_menu, task_template_menu]),
-                      "deletar template de tarefa": lambda: function_queue([delete_task_template_menu_action, task_template_menu])
-                      },
-                       secondary_options=SECONDARY_MAIN_OPTIONS)
+            print('Aguardando comando')
+            menuManager.createMenu("Menu Principal", options=
+                {"cancelar": cancel_menu_action,
+                    "pare": stop_menu_action,
+                    "tarefa": tasks_menu,
+                    "template": task_template_menu,
+                    "agenda": schedule_menu,
+                    "configurar": configuration_menu,
+                    "registrar tarefa": lambda: function_queue([register_task_menu_action, tasks_menu]),
+                    "listar tarefas": lambda: function_queue([list_tasks_menu_action, tasks_menu]),
+                    "ver tarefa": lambda: function_queue([view_task_menu_action, tasks_menu]),
+                    "editar tarefa": lambda: function_queue([edit_task_menu_action, tasks_menu]),
+                    "planejar tarefas": lambda: function_queue([plan_task_menu_action, tasks_menu]),
+                    "excluir tarefa": lambda: function_queue([delete_task_menu_action, tasks_menu]),
+                    "concluir tarefa": lambda: function_queue([mark_task_as_completed_menu_action, tasks_menu]),
+                    "iniciar tarefa": lambda: function_queue([mark_task_as_started_menu_action, tasks_menu]),
+                    "criar tarefa baseada em template": lambda: function_queue([create_task_based_on_template_menu_action, tasks_menu]),
+                    "configurar reconhecimento de voz":  voice_recognition_menu,
+                    "configurar tipo de interface": interface_type_menu,
+                    "criar template de tarefa": lambda: function_queue([create_task_template_menu, task_template_menu]),
+                    "listar templates de tarefa":  lambda: function_queue([list_task_templates_menu, task_template_menu]),
+                    "ver template de tarefa": lambda: function_queue([get_task_template_menu, task_template_menu]),
+                    "editar template de tarefa": lambda: function_queue([edit_task_template_menu, task_template_menu]),
+                    "deletar template de tarefa": lambda: function_queue([delete_task_template_menu_action, task_template_menu])
+                    },
+                    secondary_options=SECONDARY_MAIN_OPTIONS)
 
 def cancel_menu_action():
     return 'Voltando ao modo de espera'
@@ -88,8 +84,9 @@ def tasks_menu():
         'excluir': delete_task_menu_action,
         'concluir': mark_task_as_completed_menu_action,
         'iniciar': mark_task_as_started_menu_action,
-        'sair': lambda: configuration.output_write('Voltando ao menu principal')
+        'sair': lambda: configuration.output_write("Saindo")
     })
+    return 'Voltando ao menu principal'
 
 def register_task_menu_action():
     print('Criando tarefa')
@@ -105,6 +102,7 @@ def register_task_menu_action():
     task['importance_function'] = repository.get_function_by_name(configuration.input_read('Função de importância', feedback=True))
     task['importance'] = int(configuration.input_read('Importância', feedback=True))
     task['objective_id'] = repository.get_objective_id_by_name(configuration.input_read('Nome do objetivo relacionado', feedback=True))
+    print(task)
     repository.insert_task(task)
     return 'Tarefa criada'
 
@@ -157,7 +155,11 @@ def print_task_template(template):
 
 def edit_task_menu_action():
     name = configuration.input_read('Nome da tarefa', feedback=True)
-    task = repository.select_task_by_name(name)
+    bd_task = repository.select_task_by_name(name)
+    print_task(bd_task)
+    print(bd_task["objective_id"])
+    task = dict(bd_task)
+    #task["objective_id"] = int(bd_task["objective_id"]) if bd_task["objective_id"] is not None else None
     if task is not None:
         print_task(task)
         column_name = configuration.input_read('Coluna a editar', feedback=True)
@@ -221,16 +223,23 @@ def edit_task_column(task, column):
         task['scheduled_time'] = configuration.input_read('Horário Prazo', feedback=True)
     elif column == 'objetivo relacionado':
         task['objective_id'] = repository.get_objective_id_by_name(configuration.input_read('Nome do objetivo relacionado', feedback=True))
+    repository.update_task(task)
     return 'Tarefa editada'
 
 def plan_task_menu_action():
     tasks = repository.select_tasks_for_today_or_not_scheduled_with_importance()
     for task in tasks:
         configuration.output_write(f"Tarefa: {task['name']}, duração: {task['duration']} min, físico: {task['physical_energy_cost']}, mental: {task['initial_mental_energy_cost']}")
-    optimized_tasks = get_tasks_to_do(tasks, available_mental_energy, available_physical_energy, available_time)
+    available_time = get_time_constraint()
+    available_mental_energy, available_physical_energy = get_mental_and_physical_budget()
+    (optimized_tasks, discarded_tasks) = get_tasks_to_do(tasks, available_mental_energy, available_physical_energy, available_time)
     for optimized_task in optimized_tasks:
         task = optimized_task["task"]
         configuration.output_write(f"Tarefa: {task['name']}, prioridade: {optimized_task['priority']}, duração: {task['duration']} min, físico: {task['physical_energy_cost']}, mental: {task['initial_mental_energy_cost']}")
+    print("\n\n")
+    for discarded_task in discarded_tasks:
+        task = discarded_task["task"]
+        configuration.output_write(f"Tarefa descartada: {task['name']}")
     return 'Tarefas planejadas'
 
 def create_task_based_on_template_menu_action():
@@ -342,6 +351,7 @@ def get_task_template_menu():
 def edit_task_template_menu():
     name = configuration.input_read('Nome do template', feedback=True)
     template = repository.get_task_template_by_name(name)
+    template = dict(template)
     if template is not None:
         print_task_template(template)
         column_name = configuration.input_read('Coluna a editar', feedback=True)
@@ -391,7 +401,7 @@ def edit_task_template_column(template, column):
 
 def delete_task_template_menu_action():
     name = configuration.input_read('Nome do template a ser excluído\n', feedback=True)
-    success = repository.delete_task_by_name(name)
+    success = repository.delete_task_template_by_name(name)
     if success:
         return 'Template excluído com sucesso'
     else:
@@ -416,6 +426,29 @@ def set_audio_interface():
 def set_text_interface():
     setattr(configuration, 'output_func', print)
     setattr(configuration, 'input_func', lambda prompt, feedback=True: input(prompt))
+
+def schedule_menu():
+    menuManager.createMenu("Agenda", options={
+        "Listar rotinas": list_schedules_menu_action,
+        "Aplicar rotina": apply_schedule_menu_action,
+        "Sair": lambda: configuration.output_write('Saindo')
+    })
+    return 'Voltando ao menu principal'
+
+def list_schedules_menu_action():
+    schedules = repository.list_schedules()
+    for schedule in schedules:
+        configuration.output_write(f"Id: {schedule['id']}, Nome: {schedule['name']}, duração: {schedule['duration']} dias")
+    return 'Rotinas listadas'
+
+def apply_schedule_menu_action():
+    schedule_id = configuration.input_read('Id da rotina a ser aplicada\n', feedback=True)
+    day_modifier = configuration.input_read('Quantos dias a partir de hoje deseja aplicar a rotina? (0 para hoje, 1 para amanhã, etc)\n', feedback=True)
+    success = repository.apply_schedule(schedule_id, day_modifier=int(day_modifier))
+    if success:
+        return 'Rotina aplicada com sucesso'
+    else:
+        return 'Erro ao aplicar rotina'
 
 if __name__ == "__main__":
     SetLogLevel(-1)

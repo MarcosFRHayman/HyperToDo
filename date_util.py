@@ -1,15 +1,21 @@
 from datetime import datetime
 import locale
 
+DATE_SHORTCUTS = {
+    "hoje": datetime.today()
+}
 
 def parse_date(date_str: str) -> datetime.date:
+    date = DATE_SHORTCUTS.get(date_str, None)
+    if date is not None:
+        return date.date().strftime("%d/%m/%Y")
     try:
         date_str = substitute_month_name(date_str)
         locale.setlocale(locale.LC_TIME, 'pt_BR.UTF-8')
         date_numbers = date_str.split('de')
         for number in date_numbers:
-            date_str = date_str.replace(number, str_to_number(number.strip()))
-        return datetime.strptime(date_str, '%d de %m de %Y').date()
+            date_str = date_str.replace(number, str(str_to_number(number.strip())))
+        return datetime.strptime(date_str, '%dde%mde%Y').date().strftime("%d/%m/%Y")
     except ValueError:
         print(f"Data inválida: {date_str}. Use o formato YYYY-MM-DD.")
         return None

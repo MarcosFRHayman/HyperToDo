@@ -8,7 +8,8 @@ configuration : Configuration = None
 
 def function_queue(list: list[Callable]):
     for func in list:
-        func()
+        returned = func()
+    return returned
 
 
 def select_from_options(options: list[str], secondary_options: dict[str, str] = None):
