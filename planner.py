@@ -6,7 +6,9 @@ urgency_weight = 1.0
 importance_weight = 50.0
 
 max_physical_energy = 30
-max_mental_energy = 30
+max_mental_energy = 50
+
+END_OF_DAY_HOUR = 23
 
 
 def calculate_optimal_combination_of_tasks(tasks: list, mental_budget: int, physical_budget: int, time_constraint: int):
@@ -96,7 +98,7 @@ def get_tasks_to_do(tasks: list, mental_budget: int, physical_budget: int, time_
 # Deduces the available time in minutes in the time of day, until 22:00
 def get_time_constraint():
     now = datetime.now()
-    end_of_day = now.replace(hour=22, minute=0, second=0, microsecond=0)
+    end_of_day = now.replace(hour=END_OF_DAY_HOUR, minute=0, second=0, microsecond=0)
     print(f"Current time: {now}, End of day: {end_of_day}")
     time_diff = (end_of_day - now).total_seconds() // 60
     return time_diff
@@ -112,7 +114,7 @@ def get_mental_and_physical_budget() -> tuple[int, int]:
         mental_energy_spent += task["initial_mental_energy_cost"]
         mental_energy_spent += task["initial_mental_energy_cost"]
     print(f"Physical energy spent: {physical_energy_spent}, Mental energy spent: {mental_energy_spent}")
-    return (max_physical_energy - physical_energy_spent, max_mental_energy - mental_energy_spent)
+    return (max_mental_energy - mental_energy_spent, max_physical_energy - physical_energy_spent)
 
 
 def binary_add_one(binary_list: list[bool]):

@@ -1,3 +1,5 @@
+# TODO List
+## Functionalities
 - [x] Add configurations for text and speech switch
 - [x] Add tasks templates
 - [x] Add tasks categories
@@ -14,7 +16,28 @@
         - id, name, duration (days), last_applied_on (date)
 - [x] Create schedule x task_template table
         - id, schedule_id, task_template_id, day (number)
+- [x] Create function to apply a schedule on my tasks
+- [ ] Create a function to move uncompleted tasks to the next day
+        - [ ] Determine the new urgency on the moved tasks
+- [ ] Change logic on getting by name to return a single result based on a criteria
+        - [ ] Define disabiguation criteria (last created, last updated, most urgent, etc)
+- [ ] Create a function to schedule unscheduled tasks
+- [ ] Create a new plan tables to store the initial plan generated and the plan evolution throughout the day
+        - [ ] plan table: id, created_on, updated_on
+        - [ ] plan_task table: id, plan_id, task_id, scheduled_time, physical_energy_cost, mental_energy_cost, urgency, importance
+- [ ] Increment task visualization to show starting time and completion time
+- [ ] Create filtering functions for task listing
 - [ ] Create CRUD for schedule
-- [ ] Create function to apply a schedule on my tasks
+- [x] Create function to apply a schedule on my tasks
+- [ ] Separate a sql migrations folder
+- [ ] Try urgency increment by deadlines and interpolation
+- [ ] Define energy cost categories and apply fuzzy logic
+        - [ ] Define energy cost categories (low, medium, high)
+        - [ ] Research fuzzy logic concepts and how to apply them in this context
+        - [ ] Research fuzzy logic libraries for Python
+        - [ ] Define fuzzy logic rules to determine the energy cost category based on the task characteristics
 - [ ] Create an inventory system
 - [ ] Create a budgeting system
+
+## Data
+- [ ] Separar tarefa de lavar banheiro em tarefas menores (limpar vaso, limpar pia, limpar chão)

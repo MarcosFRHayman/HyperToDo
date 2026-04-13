@@ -32,7 +32,7 @@ def select_tasks_for_today_or_not_scheduled_with_importance() -> list[sqlite3.Ro
                             t.started_on
                             FROM tasks t
                             LEFT JOIN objectives o on o.id = t.objective_id
-                            WHERE (t.scheduled_date = strftime('%d/%m/%Y',date('now'))
+                            WHERE (t.scheduled_date = strftime('%d/%m/%Y',date('now', 'localtime'))
                                     OR t.scheduled_date is NULL)
                                 AND t.completed_on is null
                            ''')
@@ -173,8 +173,8 @@ def generate_task_based_on_template(template_id):
         with sqlite3.connect('todolist.db', detect_types=sqlite3.PARSE_DECLTYPES) as conn:
             cursor = conn.cursor()
             cursor.execute('''
-                INSERT INTO tasks (name, created_date, scheduled_time, physical_energy_cost, initial_mental_energy_cost, duration, initial_urgency, urgency_function, importance, importance_function, objective_id)
-                SELECT name, datetime('now', 'localtime'), scheduled_time, physical_energy_cost, initial_mental_energy_cost, duration, initial_urgency, urgency_function, importance, mental_energy_cost_function, objective_id
+                INSERT INTO tasks (name, created_date, scheduled_time, physical_energy_cost, initial_mental_energy_cost, duration, initial_urgency, urgency_function, importance, importance_function, objective_id, task_template_id)
+                SELECT name, datetime('now', 'localtime'), scheduled_time, physical_energy_cost, initial_mental_energy_cost, duration, initial_urgency, urgency_function, importance, mental_energy_cost_function, objective_id, id
                 FROM task_templates
                 WHERE id = ?
             ''', (template_id,))

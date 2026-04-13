@@ -105,11 +105,11 @@ INSERT INTO objectives (name, importance) VALUES
 
 -- FUNCTIONS
 INSERT INTO functions (x1, x2, x3, x4, log, exp, const, name) VALUES
-(1,0,0,0,0,0,0,'linear'),
-(0,1,0,0,0,0,0,'quadratic'),
-(0,0,1,0,0,0,0,'cubic'),
-(0,0,0,0,1,0,0,'logarithmic'),
-(0,0,0,0,0,1,0,'exponential'),
+(0.16,0,0,0,0,0,0,'linear'),
+(0,0.16,0,0,0,0,0,'quadratic'),
+(0,0,0.16,0,0,0,0,'cubic'),
+(0,0,0,0,0.16,0,0,'logarithmic'),
+(0,0,0,0,0,0.16,0,'exponential'),
 (0,0,0,0,0,0,1,'constant');
 
 --TASK TEMPLATES
@@ -196,9 +196,13 @@ INSERT INTO task_templates (
     ('Ir ao hortifruti', '08:00:00', 5.0, --26
     2.0, 70, 3.0,
     0, 1, 8, 1),
-    ('Cozinhar', '20:00:00', 7.0,
+    ('Cozinhar', '20:00:00', 7.0, --27
     5.0, 120, 5.0,
-    0, 3, 8, 2);
+    0, 3, 8, 2),
+    ('Tomar banho', '20:00:00', 4.0, --28
+    1.0, 30, 5.0,
+    0, 2, 9, 1);
+
 
     --name, scheduled_time, physical_energy_cost,
     --initial_mental_energy_cost, duration, initial_urgency,
@@ -268,7 +272,8 @@ INSERT INTO task_templates (
     (9, 23), -- Faxinar
     (9, 24), -- Limpar o banheiro
     (9, 25), -- Limpar a cozinha
-    (9, 26); -- Ir ao hortifruti
+    (9, 26), -- Ir ao hortifruti
+    (9, 27)  -- Cozinhar
 
 -- Selects para verificar os dados inseridos
 SELECT s.name AS schedule_name, sd.day, tt.name AS task_name
