@@ -33,6 +33,8 @@
 - [ ] Create CRUD for functions
 - [ ] Create function visualization/simulation
 - [x] Create function to apply a schedule on my tasks
+- [ ] Allow for reading json or csv for creation functions
+        - [ ] Refactor function to receive a dict and separate the input gathering from the validation and insertion
 - [ ] Separate a sql migrations folder
 - [ ] Try urgency increment by deadlines and interpolation
 - [ ] Define energy cost categories and apply fuzzy logic
@@ -44,4 +46,4 @@
 - [ ] Create a budgeting system
 
 ## Data
-- [ ] Separar tarefa de lavar banheiro em tarefas menores (limpar vaso, limpar pia, limpar chão)
+- [x] Separar tarefa de lavar banheiro em tarefas menores (limpar vaso, limpar pia, limpar chão)

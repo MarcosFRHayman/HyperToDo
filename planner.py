@@ -3,7 +3,7 @@ from repository import get_function_by_id, get_tasks_completed_today, get_tasks_
 from math import log, exp
 
 urgency_weight = 1.0
-importance_weight = 50.0
+importance_weight = 1.0
 
 max_physical_energy = 30
 max_mental_energy = 50
@@ -17,6 +17,9 @@ def calculate_optimal_combination_of_tasks(tasks: list, mental_budget: int, phys
     task_size = len(tasks)
     best_solution: list[bool] = [False for _ in range(task_size)]
     best_priority = 0
+    physical_cost_of_best = 0
+    mental_cost_of_best = 0
+    time_cost_of_best = 0
     current_solution = [False for _ in range(task_size)]
     while entire_list_binary_true(current_solution) == False:
         priority_value = 0
@@ -44,6 +47,9 @@ def calculate_optimal_combination_of_tasks(tasks: list, mental_budget: int, phys
         if not exceeded and priority_value > best_priority:
             best_solution = current_solution.copy()
             best_priority = priority_value
+            physical_cost_of_best = current_physical_cost
+            mental_cost_of_best = current_mental_cost
+            time_cost_of_best = time_cost
     task_solution = []
     discarded_tasks = []
     for i, value in enumerate(best_solution):
@@ -51,7 +57,7 @@ def calculate_optimal_combination_of_tasks(tasks: list, mental_budget: int, phys
             task_solution.append(tasks[i])
         else:
             discarded_tasks.append(tasks[i])
-    print(f"\nBest solution: {best_solution}, Best priority: {best_priority}\n")
+    print(f"\nBest solution: {best_solution}, Best priority: {best_priority},\n available time left: {time_constraint - time_cost_of_best}, avail. mental: {mental_budget - mental_cost_of_best}, avail. physical: {physical_budget - physical_cost_of_best}")
     return (sorted(task_solution, key=lambda x: x["priority"], reverse=True), discarded_tasks)
 
 def calculate_current_urgency(task, now: datetime = None) -> float:
@@ -74,7 +80,7 @@ def calculate_urgency_in_time(now: datetime, scheduled_time: datetime, initial_u
     value += urgency_function["log"] * log(time_diff) if urgency_function["log"] is not 0 and time_diff > 0 else 0
     value += urgency_function["exp"] * exp(time_diff) if urgency_function["exp"] is not 0 else 0
 
-    print(f"Time diff: {time_diff}, Urgency value: {value}")
+    #print(f"Time diff: {time_diff}, Urgency value: {value}")
     return value
 
 def calculate_current_priority(task):

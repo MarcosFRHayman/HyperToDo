@@ -6,9 +6,17 @@ DATE_SHORTCUTS = {
 }
 
 def parse_date(date_str: str) -> datetime.date:
+    if date_str == '' or date_str == 'null':
+        return None
     date = DATE_SHORTCUTS.get(date_str, None)
     if date is not None:
         return date.date().strftime("%d/%m/%Y")
+    try:
+        date = datetime.strptime(date_str, '%d/%m/%Y')
+        if date is not None:
+            return date
+    except ValueError:
+        print('Not pre-processed date, trying literal translation')
     try:
         date_str = substitute_month_name(date_str)
         locale.setlocale(locale.LC_TIME, 'pt_BR.UTF-8')

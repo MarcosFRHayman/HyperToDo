@@ -181,6 +181,26 @@ def select_task_by_name(name):
     except sqlite3.OperationalError as e:
         print(f"An error occurred: {e}")
 
+def select_task_by_name_for_today_or_not_scheduled(name):
+    try:
+        with sqlite3.connect('todolist.db', detect_types=sqlite3.PARSE_DECLTYPES) as conn:
+            conn.row_factory = sqlite3.Row
+            cursor = conn.cursor()
+            cursor.execute(
+                """
+                SELECT * FROM tasks t WHERE t.name = ? 
+                   --AND completed = 0
+                AND (t.scheduled_date = strftime('%d/%m/%Y',date('now', 'localtime'))
+                        OR t.scheduled_date is NULL)
+                LIMIT 1
+                """, (name,))
+            result = cursor.fetchone()
+            cursor.close()
+            return result
+    except sqlite3.OperationalError as e:
+        print(f"An error occurred: {e}")
+
+
 def update_task(task):
     try:
         with sqlite3.connect('todolist.db', detect_types=sqlite3.PARSE_DECLTYPES) as conn:

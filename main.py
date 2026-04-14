@@ -270,7 +270,7 @@ def delete_task_menu_action():
 
 def mark_task_as_completed_menu_action():
     name = configuration.input_read('Nome da tarefa a ser marcada como feita\n', feedback=True)
-    task = repository.select_task_by_name(name)
+    task = repository.select_task_by_name_for_today_or_not_scheduled(name)
     if task:
         success = repository.mark_task_as_completed(task['id'])
         if success:
@@ -280,7 +280,7 @@ def mark_task_as_completed_menu_action():
 
 def mark_task_as_started_menu_action():
     name = configuration.input_read('Nome da tarefa a ser marcada como em andamento\n', feedback=True)
-    task = repository.select_task_by_name(name)
+    task = repository.select_task_by_name_for_today_or_not_scheduled(name)
     if task:
         success = repository.mark_task_as_started(task['id'])
         if success:

@@ -14,7 +14,8 @@ x4 integer not null default 0,
 log integer not null default 0,
 exp integer not null default 0,
 const integer not null default 0, 
-name text not null);
+name text not null,
+scale float not null default 1.0);
 
 CREATE TABLE task_templates (id integer constraint pk_task_template primary key autoincrement, 
  name string,
@@ -122,13 +123,13 @@ INSERT INTO objectives (name, importance) VALUES
 ('Amizades', 1);
 
 -- FUNCTIONS
-INSERT INTO functions (x1, x2, x3, x4, log, exp, const, name) VALUES
-(0.16,0,0,0,0,0,0,'linear'),
-(0,0.16,0,0,0,0,0,'quadratic'),
-(0,0,0.16,0,0,0,0,'cubic'),
-(0,0,0,0,0.16,0,0,'logarithmic'),
-(0,0,0,0,0,0.16,0,'exponential'),
-(0,0,0,0,0,0,1,'constant');
+INSERT INTO functions (x1, x2, x3, x4, log, exp, const, name, scale) VALUES
+(1,0,0,0,0,0,0,'linear',0.016),
+(0,1,0,0,0,0,0,'quadratic',0.016),
+(0,0,1,0,0,0,0,'cubic',0.016),
+(0,0,0,0,1,0,0,'logarithmic',0.016),
+(0,0,0,0,0,1,0,'exponential',0.016),
+(0,0,0,0,0,0,1,'constant',0.016);
 
 --TASK TEMPLATES
 INSERT INTO task_templates (
