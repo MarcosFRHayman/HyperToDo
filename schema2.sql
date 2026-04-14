@@ -87,6 +87,24 @@ CREATE TABLE schedule_days_task_templates (
     task_template_id integer constraint fk_schedule_task_templates_task_template references task_templates
 );
 
+CREATE TABLE plans (
+    id integer constraint pk_plans primary key autoincrement,
+    created_on datetime not null default current_timestamp,
+    updated_on datetime not null default current_timestamp,
+    original_plan_id integer constraint fk_plans_original_plan references plans
+);
+
+CREATE TABLE plan_tasks (
+    id integer constraint pk_plan_tasks primary key autoincrement,
+    plan_id integer not null constraint fk_plan_tasks_plan references plans,
+    task_id integer not null constraint fk_plan_tasks_task references tasks,
+    unique(plan_id, task_id)
+);
+
+CREATE INDEX idx_plans_created_on ON plans(created_on);
+CREATE INDEX idx_plans_original_plan_id ON plans(original_plan_id);
+CREATE INDEX idx_plan_tasks_plan_id ON plan_tasks(plan_id);
+
 
 -- OBJECTIVES
 INSERT INTO objectives (name, importance) VALUES
@@ -187,8 +205,17 @@ INSERT INTO task_templates (
     ('Faxinar', '20:00:00', 10.0, --23
     2.0, 60, 3.0,
     0, 1, 9, 1),
-    ('Limpar o banheiro', '20:00:00', 8.0, --24
-    2.0, 60, 3.0,
+    --('Limpar o banheiro', '20:00:00', 8.0, --24
+    --2.0, 60, 3.0,
+    --0, 1, 9, 1),
+    ('Limpar o vaso sanitário', '20:00:00', 8.0, --24
+    2.0, 20, 3.0,
+    0, 1, 9, 1),
+    ('Limpar o boxe', '20:00:00', 8.0, --25
+    2.0, 40, 3.0,
+    0, 1, 9, 1),
+    ('Limpar a pia', '20:00:00', 8.0, --25
+    2.0, 30, 3.0,
     0, 1, 9, 1),
     ('Limpar a cozinha', '20:00:00', 8.0, --25
     2.0, 60, 3.0,
@@ -273,7 +300,7 @@ INSERT INTO task_templates (
     (9, 24), -- Limpar o banheiro
     (9, 25), -- Limpar a cozinha
     (9, 26), -- Ir ao hortifruti
-    (9, 27)  -- Cozinhar
+    (9, 27);  -- Cozinhar
 
 -- Selects para verificar os dados inseridos
 SELECT s.name AS schedule_name, sd.day, tt.name AS task_name

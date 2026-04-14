@@ -18,16 +18,20 @@
         - id, schedule_id, task_template_id, day (number)
 - [x] Create function to apply a schedule on my tasks
 - [ ] Create a function to move uncompleted tasks to the next day
-        - [ ] Determine the new urgency on the moved tasks
+        - [ ] Create a function to add feedback on the task to improve the scheduling algorithm (e.g., if a task was not completed, increase its urgency or physical/mental energy cost for the next day)
+                - [ ] Create a notes table to store feedback on tasks (id, task_id, note, created_on)
+- [ ] Allow completion and starting of tasks to be registered as a timestamp different than now, but allow 'now' as an option for efficiency sake
 - [ ] Change logic on getting by name to return a single result based on a criteria
         - [ ] Define disabiguation criteria (last created, last updated, most urgent, etc)
 - [ ] Create a function to schedule unscheduled tasks
-- [ ] Create a new plan tables to store the initial plan generated and the plan evolution throughout the day
-        - [ ] plan table: id, created_on, updated_on
-        - [ ] plan_task table: id, plan_id, task_id, scheduled_time, physical_energy_cost, mental_energy_cost, urgency, importance
+- [x] Create a new plan tables to store the initial plan generated and the plan evolution throughout the day
+        - [x] plan table: id, created_on, updated_on, original_plan(plan_id)
+        - [x] plan_task table: id, plan_id, task_id
 - [ ] Increment task visualization to show starting time and completion time
 - [ ] Create filtering functions for task listing
 - [ ] Create CRUD for schedule
+- [ ] Create CRUD for functions
+- [ ] Create function visualization/simulation
 - [x] Create function to apply a schedule on my tasks
 - [ ] Separate a sql migrations folder
 - [ ] Try urgency increment by deadlines and interpolation

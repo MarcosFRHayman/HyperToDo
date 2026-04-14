@@ -8,7 +8,7 @@ importance_weight = 50.0
 max_physical_energy = 30
 max_mental_energy = 50
 
-END_OF_DAY_HOUR = 23
+END_OF_DAY_HOUR = 22
 
 
 def calculate_optimal_combination_of_tasks(tasks: list, mental_budget: int, physical_budget: int, time_constraint: int):
@@ -105,7 +105,6 @@ def get_time_constraint():
 
 # Deduces the available mental and physical energy for the day, based on the tasks already completed and started
 def get_mental_and_physical_budget() -> tuple[int, int]:
-    now = datetime.now()
     physical_energy_spent = 0
     mental_energy_spent = 0
     completed_tasks = get_tasks_completed_today()

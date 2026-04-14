@@ -240,6 +240,12 @@ def plan_task_menu_action():
     for discarded_task in discarded_tasks:
         task = discarded_task["task"]
         configuration.output_write(f"Tarefa descartada: {task['name']}")
+    task_ids = [optimized_task['task']['id'] for optimized_task in optimized_tasks]
+    plan_id = repository.persist_daily_plan(task_ids)
+    if plan_id is not None:
+        configuration.output_write(f"Plano salvo com id: {plan_id}")
+    else:
+        configuration.output_write('Erro ao salvar plano')
     return 'Tarefas planejadas'
 
 def create_task_based_on_template_menu_action():
