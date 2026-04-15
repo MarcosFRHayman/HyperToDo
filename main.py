@@ -6,10 +6,11 @@ import menuManager
 from util import function_queue
 import util
 from planner import get_mental_and_physical_budget, get_tasks_to_do, get_time_constraint
-from date_util import parse_date
+from date_util import parse_date, parse_time
 
 from fuzzywuzzy import fuzz
 from vosk import SetLogLevel
+import argparse
 
 OPTIONS = consts.OPTIONS
 ACCEPTANCE_RATIO = consts.ACCEPTANCE_RATIO
@@ -26,9 +27,15 @@ global_holder = {
 }
 
 def main():
-    start_as_text = True
+    parser = argparse.ArgumentParser(description="Hyper To Do CLI")
+    parser.add_argument("--text", action="store_true", default=True, help="Start with text interface")
+    args = parser.parse_args()
+
+    start_as_text = args.start_as_text
+
     if start_as_text:
         set_text_interface()
+
     while not global_holder["exit_program"]:
         if not start_as_text:
             audio_input = configuration.input_read()
@@ -93,7 +100,7 @@ def register_task_menu_action():
     task = {}
     task['name'] = configuration.input_read('Nome da tarefa', feedback=True)
     task['scheduled_date'] = parse_date(configuration.input_read('Data Prazo', feedback=True))
-    task['scheduled_time'] = configuration.input_read('Horário Prazo', feedback=True)
+    task['scheduled_time'] = parse_time(configuration.input_read('Horário Prazo', feedback=True))
     task['physical_energy_cost'] = int(configuration.input_read('Custo de energia física', feedback=True))
     task['initial_mental_energy_cost'] = int(configuration.input_read('Custo inicial de energia mental', feedback=True))
     task['duration'] = int(configuration.input_read('Duração (minutos)', feedback=True))
@@ -175,7 +182,7 @@ def edit_task_menu_action():
             if confirmation.lower() == 'sim':
                 task['name'] = configuration.input_read('Novo nome da tarefa', feedback=True)
                 task['scheduled_date'] = parse_date(configuration.input_read('Data Prazo', feedback=True))
-                task['scheduled_time'] = configuration.input_read('Horário Prazo', feedback=True)
+                task['scheduled_time'] = parse_time(configuration.input_read('Horário Prazo', feedback=True))
                 task['physical_energy_cost'] = int(configuration.input_read('Custo de energia física', feedback=True))
                 task['initial_mental_energy_cost'] = int(configuration.input_read('Custo inicial de energia mental', feedback=True))
                 task['duration'] = int(configuration.input_read('Duração (minutos)', feedback=True))
@@ -220,7 +227,7 @@ def edit_task_column(task, column):
     elif column == 'data de prazo':
         task['scheduled_date'] = parse_date(configuration.input_read('Data Prazo', feedback=True))
     elif column == 'horário de prazo':
-        task['scheduled_time'] = configuration.input_read('Horário Prazo', feedback=True)
+        task['scheduled_time'] = parse_time(configuration.input_read('Horário Prazo', feedback=True))
     elif column == 'objetivo relacionado':
         task['objective_id'] = repository.get_objective_id_by_name(configuration.input_read('Nome do objetivo relacionado', feedback=True))
     repository.update_task(task)
@@ -314,7 +321,7 @@ def create_task_template_menu():
     template = {}
     template['name'] = configuration.input_read('Nome do template', feedback=True)
     template['scheduled_date'] = parse_date(configuration.input_read('Data Prazo', feedback=True))
-    template['scheduled_time'] = configuration.input_read('Horário Prazo', feedback=True)
+    template['scheduled_time'] = parse_time(configuration.input_read('Horário Prazo', feedback=True))
     template['physical_energy_cost'] = int(configuration.input_read('Custo de energia física', feedback=True))
     template['initial_mental_energy_cost'] = int(configuration.input_read('Custo inicial de energia mental', feedback=True))
     template['duration'] = int(configuration.input_read('Duração (minutos)', feedback=True))
@@ -373,7 +380,7 @@ def edit_task_template_menu():
             if confirmation.lower() == 'sim':
                 template['name'] = configuration.input_read('Novo nome do template', feedback=True)
                 template['scheduled_date'] = parse_date(configuration.input_read('Data Prazo', feedback=True))
-                template['scheduled_time'] = configuration.input_read('Horário Prazo', feedback=True)
+                template['scheduled_time'] = parse_time(configuration.input_read('Horário Prazo', feedback=True))
                 template['physical_energy_cost'] = int(configuration.input_read('Custo de energia física', feedback=True))
                 template['initial_mental_energy_cost'] = int(configuration.input_read('Custo inicial de energia mental', feedback=True))
                 template['duration'] = int(configuration.input_read('Duração (minutos)', feedback=True))
@@ -400,7 +407,7 @@ def edit_task_template_column(template, column):
     elif column in FUNCTION_TASK_COLUMNS:
         template[TASK_COLUMN_NAME_TRANSLATION_MAP[column]] = repository.get_function_by_name(configuration.input_read(f'Função para {column}', feedback=True))
     elif column == 'horário de prazo':
-        template['scheduled_time'] = configuration.input_read('Horário Prazo', feedback=True)
+        template['scheduled_time'] = parse_time(configuration.input_read('Horário Prazo', feedback=True))
     elif column == 'objetivo relacionado':
         template['objective_id'] = repository.get_objective_id_by_name(configuration.input_read('Nome do objetivo relacionado', feedback=True))
     return 'Template editado'

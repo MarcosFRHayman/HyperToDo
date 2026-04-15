@@ -1,8 +1,9 @@
-from datetime import datetime
+from datetime import datetime, timedelta
 import locale
 
 DATE_SHORTCUTS = {
-    "hoje": datetime.today()
+    "hoje": datetime.today(),
+    "agora": datetime.now()
 }
 
 def parse_date(date_str: str) -> datetime.date:
@@ -84,7 +85,9 @@ MONTH_TO_NUMBER = {
 NAME_TO_NUMBER = {
     'zero': 0,
     'um': 1,
+    'uma': 1,
     'dois': 2,
+    'duas': 2,
     'três': 3,
     'quatro': 4,
     'cinco': 5,
@@ -123,6 +126,51 @@ NAME_TO_NUMBER = {
     'mil': 1000
 }
 
+def parse_time(time_str: str) -> datetime.time:
+    """
+    Parses a time string into a datetime.time object. Supports formatted times (e.g., '14:30'),
+    natural language shortcuts (e.g., 'agora'), and Portuguese natural language (e.g., 'vinte e dois e trinta').
+    """
+    if time_str == '' or time_str == 'null':
+        return None
+
+    if time_str.lower() == 'agora':
+        return datetime.now().time()
+
+    try:
+        # Try parsing formatted time (e.g., '14:30')
+        return datetime.strptime(time_str, '%H:%M').time()
+    except ValueError:
+        pass
+
+    try:
+        # Handle Portuguese natural language (e.g., 'vinte e dois e trinta')
+        time_parts = time_str.split(' e ')
+        hours = None
+        minutes = None
+
+        for part in time_parts:
+            number = str_to_number(part.strip())
+            if number is not None:
+                if hours is None:
+                    hours = number
+                elif hours == 20 and number <= 9:  # Handle 'vinte e um', 'vinte e dois', etc.
+                    hours += number
+                else:
+                    minutes = number
+
+        if hours is not None and minutes is None:
+            minutes = 0
+
+        if hours is not None and minutes is not None:
+            return datetime.strptime(f"{hours:02}:{minutes:02}", '%H:%M').time()
+    except ValueError:
+        pass
+
+    print(f"Invalid time format: {time_str}. Use the format HH:MM or natural language like 'vinte e dois e trinta'.")
+    return None
+
 if __name__ == "__main__":
     print(parse_date("20 de agosto de 2024"))
     print(str_to_number("duzentos e cinquenta e seis"))
+    print(parse_time("vinte e dois e trinta"))

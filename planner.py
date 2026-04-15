@@ -3,7 +3,7 @@ from repository import get_function_by_id, get_tasks_completed_today, get_tasks_
 from math import log, exp
 
 urgency_weight = 1.0
-importance_weight = 1.0
+importance_weight = 3.0
 
 max_physical_energy = 30
 max_mental_energy = 50
@@ -34,12 +34,12 @@ def calculate_optimal_combination_of_tasks(tasks: list, mental_budget: int, phys
                 priority_value += parent_task["priority"]
                 current_mental_cost += task["initial_mental_energy_cost"]
                 current_physical_cost += task["physical_energy_cost"]
-                time_cost += task["duration"]
                 # if the task already started today, we reduce the duration from the time difference since the moment it started
                 if task["started_on"] is not None:
                     started_on = datetime.strptime(task["started_on"], "%Y-%m-%d %H:%M:%S")
                     time_diff = (datetime.now() - started_on).total_seconds() // 60
                     time_cost -= time_diff
+                time_cost += task["duration"]
                 if (current_mental_cost > mental_budget) or (current_physical_cost > physical_budget) or (time_cost > time_constraint):
                     exceeded = True
                     break
@@ -70,15 +70,17 @@ def calculate_current_urgency(task, now: datetime = None) -> float:
     return calculate_urgency_in_time(now, scheduled_time, task["initial_urgency"], urgency_function)
 
 def calculate_urgency_in_time(now: datetime, scheduled_time: datetime, initial_urgency: float, urgency_function) -> float:
+    #TODO: get the time_scale from the function in the database
+    time_scale = 0.016
     time_diff = (now - scheduled_time).total_seconds() // 60 # time diff in minutes
     value = initial_urgency
     value += urgency_function["const"] 
-    value += urgency_function["x1"] * time_diff 
-    value += urgency_function["x2"] * (time_diff ** 2) 
-    value += urgency_function["x3"] * (time_diff ** 3) 
-    value += urgency_function["x4"] * (time_diff ** 4) 
-    value += urgency_function["log"] * log(time_diff) if urgency_function["log"] is not 0 and time_diff > 0 else 0
-    value += urgency_function["exp"] * exp(time_diff) if urgency_function["exp"] is not 0 else 0
+    value += urgency_function["x1"] * (time_diff * time_scale)
+    value += urgency_function["x2"] * ((time_diff * time_scale) ** 2) 
+    value += urgency_function["x3"] * (time_diff * time_scale ** 3) 
+    value += urgency_function["x4"] * (time_diff * time_scale ** 4) 
+    value += urgency_function["log"] * log(time_diff * time_scale) if urgency_function["log"] is not 0 and time_diff > 0 else 0
+    value += urgency_function["exp"] * exp(time_diff * time_scale) if urgency_function["exp"] is not 0 else 0
 
     #print(f"Time diff: {time_diff}, Urgency value: {value}")
     return value
