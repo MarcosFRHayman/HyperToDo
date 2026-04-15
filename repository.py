@@ -1,5 +1,5 @@
 import sqlite3
-from datetime import date
+from datetime import date, datetime
 
 
 #-----------------------------------------------------------------------------------------------------------------------------------
@@ -215,29 +215,29 @@ def update_task(task):
     except sqlite3.OperationalError as e:
         print(f"An error occurred: {e}")
 
-def mark_task_as_started(task_id):
+def mark_task_as_started(task_id, timestamp=None):
     try:
         with sqlite3.connect('todolist.db', detect_types=sqlite3.PARSE_DECLTYPES) as conn:
             cursor = conn.cursor()
             cursor.execute('''
                 UPDATE tasks 
-                SET started_on = datetime('now', 'localtime')
+                SET started_on = ?
                 WHERE id = ?
-            ''', (task_id,))
+            ''', (timestamp or datetime.now().strftime('%Y-%m-%d %H:%M:%S'), task_id))
             conn.commit()
             cursor.close()
     except sqlite3.OperationalError as e:
         print(f"An error occurred: {e}")
 
-def mark_task_as_completed(task_id):
+def mark_task_as_completed(task_id, timestamp=None):
     try:
         with sqlite3.connect('todolist.db', detect_types=sqlite3.PARSE_DECLTYPES) as conn:
             cursor = conn.cursor()
             cursor.execute('''
                 UPDATE tasks 
-                SET completed_on = datetime('now', 'localtime')
+                SET completed_on = ?
                 WHERE id = ?
-            ''', (task_id,))
+            ''', (timestamp or datetime.now().strftime('%Y-%m-%d %H:%M:%S'), task_id))
             conn.commit()
             cursor.close()
             return True

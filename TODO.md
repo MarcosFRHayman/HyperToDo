@@ -21,7 +21,7 @@
 - [ ] Create a function to move uncompleted tasks to the next day
         - [ ] Create a function to add feedback on the task to improve the scheduling algorithm (e.g., if a task was not completed, increase its urgency or physical/mental energy cost for the next day)
                 - [ ] Create a notes table to store feedback on tasks (id, task_id, type, note, created_on)
-- [ ] Allow completion and starting of tasks to be registered as a timestamp different than now, but allow 'agora' as an option for efficiency sake, the same way 'hoje' is accepted as shortcut on scheduled_date registration and editing
+- [x] Allow completion and starting of tasks to be registered as a timestamp different than now, but allow 'agora' as an option for efficiency sake, the same way 'hoje' is accepted as shortcut on scheduled_date registration and editing
 - [ ] Change logic on getting by name to return a single result based on a criteria
         - [ ] Define disabiguation criteria (last created, last updated, most urgent, etc)
 - [ ] Create a function to schedule unscheduled tasks

@@ -7,6 +7,7 @@ from util import function_queue
 import util
 from planner import get_mental_and_physical_budget, get_tasks_to_do, get_time_constraint
 from date_util import parse_date, parse_time
+from datetime import datetime
 
 from fuzzywuzzy import fuzz
 from vosk import SetLogLevel
@@ -279,7 +280,10 @@ def mark_task_as_completed_menu_action():
     name = configuration.input_read('Nome da tarefa a ser marcada como feita\n', feedback=True)
     task = repository.select_task_by_name_for_today_or_not_scheduled(name)
     if task:
-        success = repository.mark_task_as_completed(task['id'])
+        time_input = configuration.input_read('Quando a tarefa foi concluída? (formato HH:MM ou natural)\n', feedback=True)
+        completed_time = parse_time(time_input) or datetime.now().time()
+        timestamp = datetime.combine(datetime.now().date(), completed_time).strftime('%Y-%m-%d %H:%M:%S')
+        success = repository.mark_task_as_completed(task['id'], timestamp)
         if success:
             return 'Tarefa marcada como feita'
     else:
@@ -289,7 +293,10 @@ def mark_task_as_started_menu_action():
     name = configuration.input_read('Nome da tarefa a ser marcada como em andamento\n', feedback=True)
     task = repository.select_task_by_name_for_today_or_not_scheduled(name)
     if task:
-        success = repository.mark_task_as_started(task['id'])
+        time_input = configuration.input_read('Quando a tarefa foi iniciada? (formato HH:MM ou natural)\n', feedback=True)
+        started_time = parse_time(time_input) or datetime.now().time()
+        timestamp = datetime.combine(datetime.now().date(), started_time).strftime('%Y-%m-%d %H:%M:%S')
+        success = repository.mark_task_as_started(task['id'], timestamp)
         if success:
             return 'Tarefa marcada como em andamento'
     else:
