@@ -32,7 +32,7 @@ def main():
     parser.add_argument("--text", action="store_true", default=True, help="Start with text interface")
     args = parser.parse_args()
 
-    start_as_text = args.start_as_text
+    start_as_text = args.text
 
     if start_as_text:
         set_text_interface()
@@ -244,10 +244,10 @@ def plan_task_menu_action():
     for optimized_task in optimized_tasks:
         task = optimized_task["task"]
         configuration.output_write(f"Tarefa: {task['name']}, prioridade: {optimized_task['priority']}, duração: {task['duration']} min, físico: {task['physical_energy_cost']}, mental: {task['initial_mental_energy_cost']}")
-    print("\n\n")
+    print("\n\nTarefas descartadas:\n")
     for discarded_task in discarded_tasks:
         task = discarded_task["task"]
-        configuration.output_write(f"Tarefa descartada: {task['name']}")
+        configuration.output_write(f"Tarefa: {task['name']}, prioridade: {optimized_task['priority']}, duração: {task['duration']} min, físico: {task['physical_energy_cost']}, mental: {task['initial_mental_energy_cost']}")
     task_ids = [optimized_task['task']['id'] for optimized_task in optimized_tasks]
     plan_id = repository.persist_daily_plan(task_ids)
     if plan_id is not None:

@@ -1,4 +1,4 @@
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, time, date
 import locale
 
 DATE_SHORTCUTS = {
@@ -6,7 +6,7 @@ DATE_SHORTCUTS = {
     "agora": datetime.now()
 }
 
-def parse_date(date_str: str) -> datetime.date:
+def parse_date(date_str: str) -> date: 
     if date_str == '' or date_str == 'null':
         return None
     date = DATE_SHORTCUTS.get(date_str, None)
@@ -126,7 +126,7 @@ NAME_TO_NUMBER = {
     'mil': 1000
 }
 
-def parse_time(time_str: str) -> datetime.time:
+def parse_time(time_str: str) -> time:
     """
     Parses a time string into a datetime.time object. Supports formatted times (e.g., '14:30'),
     natural language shortcuts (e.g., 'agora'), and Portuguese natural language (e.g., 'vinte e dois e trinta').

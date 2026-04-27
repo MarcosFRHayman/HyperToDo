@@ -37,7 +37,10 @@
 - [ ] Allow for reading json or csv for creation functions
         - [ ] Refactor function to receive a dict and separate the input gathering from the validation and insertion
 - [ ] Separate a sql migrations folder
-- [ ] Try urgency increment by deadlines and interpolation
+- [ ] Change urgency calculation to be based on the time left until the deadline instead of a fixed increment per day after scheduled date
+        - [ ] Create new column deadline_date and deadline_time
+        - [ ] Change current scheduled_date and time to mean the date the task is planned to be done
+        - [ ] Use current behavior as a fallback for late tasks
 - [ ] Define energy cost categories and apply fuzzy logic
         - [ ] Define energy cost categories (low, medium, high)
         - [ ] Research fuzzy logic concepts and how to apply them in this context
