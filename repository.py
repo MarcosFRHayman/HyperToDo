@@ -27,6 +27,7 @@ def select_tasks_for_today_or_not_scheduled_with_importance() -> list[sqlite3.Ro
             cursor = conn.cursor()
             cursor.execute('''
                             SELECT t.id, t.name, t.scheduled_date, t.scheduled_time, 
+                            t.earliest_start_date, t.earliest_start_time, t.deadline_date, t.deadline_time,
                             t.physical_energy_cost, t.initial_mental_energy_cost, duration, t.initial_urgency,
                             t.urgency_function, t.importance_function, o.importance + t.importance as importance,
                             t.started_on
@@ -155,10 +156,15 @@ def insert_task(task):
         with sqlite3.connect('todolist.db', detect_types=sqlite3.PARSE_DECLTYPES) as conn:
             cursor = conn.cursor()
             scheduled_time = task['scheduled_time'].strftime("%H:%M:%S") if task['scheduled_time'] is not None and isinstance(task['scheduled_time'], time) else task["scheduled_time"]
+            # TODO: Check logic
+            deadline_date = task.get('deadline_date', task.get('scheduled_date'))
+            deadline_time = task.get('deadline_time', scheduled_time)
+            earliest_start_date = task.get('earliest_start_date')
+            earliest_start_time = task.get('earliest_start_time')
             cursor.execute('''
-                INSERT INTO tasks (name, created_date, scheduled_date, scheduled_time, physical_energy_cost, initial_mental_energy_cost, duration, initial_urgency, urgency_function, importance, importance_function, objective_id)
-                VALUES (?, datetime('now', 'localtime'), ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-            ''', (task['name'], task['scheduled_date'], scheduled_time, task['physical_energy_cost'], task['initial_mental_energy_cost'], task['duration'], task['initial_urgency'], task['urgency_function'], task['importance'], task['importance_function'], task['objective_id']))
+                INSERT INTO tasks (name, created_date, scheduled_date, scheduled_time, earliest_start_date, earliest_start_time, deadline_date, deadline_time, physical_energy_cost, initial_mental_energy_cost, duration, initial_urgency, urgency_function, importance, importance_function, objective_id)
+                VALUES (?, datetime('now', 'localtime'), ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            ''', (task['name'], task['scheduled_date'], scheduled_time, earliest_start_date, earliest_start_time, deadline_date, deadline_time, task['physical_energy_cost'], task['initial_mental_energy_cost'], task['duration'], task['initial_urgency'], task['urgency_function'], task['importance'], task['importance_function'], task['objective_id']))
             conn.commit()
             cursor.close()
     except sqlite3.OperationalError as e:
@@ -207,11 +213,16 @@ def update_task(task):
         with sqlite3.connect('todolist.db', detect_types=sqlite3.PARSE_DECLTYPES) as conn:
             cursor = conn.cursor()
             time = task['scheduled_time'].strftime("%H:%M:%S") if task['scheduled_time'] is not None and isinstance(task['scheduled_time'], time) else task["scheduled_time"]
+            #TODO: Check logic
+            deadline_date = task.get('deadline_date', task.get('scheduled_date'))
+            deadline_time = task.get('deadline_time', time)
+            earliest_start_date = task.get('earliest_start_date')
+            earliest_start_time = task.get('earliest_start_time')
             cursor.execute('''
                 UPDATE tasks 
-                SET name = ?, scheduled_date = ?, scheduled_time = ?, physical_energy_cost = ?, initial_mental_energy_cost = ?, duration = ?, initial_urgency = ?, urgency_function = ?, importance = ?, importance_function = ?, objective_id = ?  
+                SET name = ?, scheduled_date = ?, scheduled_time = ?, earliest_start_date = ?, earliest_start_time = ?, deadline_date = ?, deadline_time = ?, physical_energy_cost = ?, initial_mental_energy_cost = ?, duration = ?, initial_urgency = ?, urgency_function = ?, importance = ?, importance_function = ?, objective_id = ?  
                 WHERE id = ?
-            ''', (task['name'], task['scheduled_date'], time, task['physical_energy_cost'], task['initial_mental_energy_cost'], task['duration'], task['initial_urgency'], task['urgency_function'], task['importance'], task['importance_function'], task['objective_id'], task['id']))
+            ''', (task['name'], task['scheduled_date'], time, earliest_start_date, earliest_start_time, deadline_date, deadline_time, task['physical_energy_cost'], task['initial_mental_energy_cost'], task['duration'], task['initial_urgency'], task['urgency_function'], task['importance'], task['importance_function'], task['objective_id'], task['id']))
             conn.commit()
             cursor.close()
     except sqlite3.OperationalError as e:
@@ -270,8 +281,8 @@ def generate_task_based_on_template(template_id):
         with sqlite3.connect('todolist.db', detect_types=sqlite3.PARSE_DECLTYPES) as conn:
             cursor = conn.cursor()
             cursor.execute('''
-                INSERT INTO tasks (name, created_date, scheduled_time, physical_energy_cost, initial_mental_energy_cost, duration, initial_urgency, urgency_function, importance, importance_function, objective_id, task_template_id)
-                SELECT name, datetime('now', 'localtime'), scheduled_time, physical_energy_cost, initial_mental_energy_cost, duration, initial_urgency, urgency_function, importance, mental_energy_cost_function, objective_id, id
+                INSERT INTO tasks (name, created_date, scheduled_time, deadline_date, deadline_time, physical_energy_cost, initial_mental_energy_cost, duration, initial_urgency, urgency_function, importance, importance_function, objective_id, task_template_id)
+                SELECT name, datetime('now', 'localtime'), scheduled_time, deadline_date, deadline_time, physical_energy_cost, initial_mental_energy_cost, duration, initial_urgency, urgency_function, importance, mental_energy_cost_function, objective_id, id
                 FROM task_templates
                 WHERE id = ?
             ''', (template_id,))
@@ -302,10 +313,13 @@ def insert_task_template(template):
         with sqlite3.connect('todolist.db', detect_types=sqlite3.PARSE_DECLTYPES) as conn:
             cursor = conn.cursor()
             scheduled_time = template['scheduled_time'].strftime("%H:%M:%S") if template['scheduled_time'] is not None and isinstance(template['scheduled_time'], time) else template["scheduled_time"]
+            #TODO: Check logic
+            deadline_date = template.get('deadline_date')
+            deadline_time = template.get('deadline_time', scheduled_time)
             cursor.execute('''
-                INSERT INTO task_templates (name, scheduled_time, physical_energy_cost, initial_mental_energy_cost, duration, initial_urgency, urgency_function, importance, mental_energy_cost_function, objective_id)
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-            ''', (template['name'], scheduled_time, template['physical_energy_cost'], template['initial_mental_energy_cost'], template['duration'], template['initial_urgency'], template['urgency_function'], template['importance'], template['importance_function'], template['objective_id']))
+                INSERT INTO task_templates (name, scheduled_time, deadline_date, deadline_time, physical_energy_cost, initial_mental_energy_cost, duration, initial_urgency, urgency_function, importance, mental_energy_cost_function, objective_id)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            ''', (template['name'], scheduled_time, deadline_date, deadline_time, template['physical_energy_cost'], template['initial_mental_energy_cost'], template['duration'], template['initial_urgency'], template['urgency_function'], template['importance'], template['importance_function'], template['objective_id']))
             conn.commit()
             cursor.close()
     except sqlite3.OperationalError as e:
@@ -316,11 +330,14 @@ def update_task_template(template):
         with sqlite3.connect('todolist.db', detect_types=sqlite3.PARSE_DECLTYPES) as conn:
             cursor = conn.cursor()
             scheduled_time = template['scheduled_time'].strftime("%H:%M:%S") if template['scheduled_time'] is not None and isinstance(template['scheduled_time'], time) else template["scheduled_time"]
+            #TODO: Check logic
+            deadline_date = template.get('deadline_date')
+            deadline_time = template.get('deadline_time', scheduled_time)
             cursor.execute('''
                 UPDATE task_templates 
-                SET name = ?, scheduled_time = ?, physical_energy_cost = ?, initial_mental_energy_cost = ?, duration = ?, initial_urgency = ?, urgency_function = ?, importance = ?, mental_energy_cost_function = ?, objective_id = ?
+                SET name = ?, scheduled_time = ?, deadline_date = ?, deadline_time = ?, physical_energy_cost = ?, initial_mental_energy_cost = ?, duration = ?, initial_urgency = ?, urgency_function = ?, importance = ?, mental_energy_cost_function = ?, objective_id = ?
                 WHERE id = ?
-            ''', (template['name'], scheduled_time, template['physical_energy_cost'], template['initial_mental_energy_cost'], template['duration'], template['initial_urgency'], template['urgency_function'], template['importance'], template['importance_function'], template['objective_id'], template['id']))
+            ''', (template['name'], scheduled_time, deadline_date, deadline_time, template['physical_energy_cost'], template['initial_mental_energy_cost'], template['duration'], template['initial_urgency'], template['urgency_function'], template['importance'], template['importance_function'], template['objective_id'], template['id']))
             conn.commit()
             cursor.close()
     except sqlite3.OperationalError as e:
@@ -447,12 +464,13 @@ def list_schedules():
 def apply_schedule(schedule_id: int, day_modifier: int = 0):
     try:
         with sqlite3.connect('todolist.db', detect_types=sqlite3.PARSE_DECLTYPES) as conn:
+            #TODO: Replicate schedule date logic to deadline and earliest start date
             cursor = conn.cursor()
             cursor.execute('''
-                INSERT INTO tasks (name, created_date, scheduled_date, scheduled_time, physical_energy_cost, initial_mental_energy_cost, duration, initial_urgency, urgency_function, importance, importance_function, objective_id)
+                INSERT INTO tasks (name, created_date, scheduled_date, scheduled_time, deadline_date, deadline_time, physical_energy_cost, initial_mental_energy_cost, duration, initial_urgency, urgency_function, importance, importance_function, objective_id)
                 SELECT t.name, date('now'), 
                        iif(sd.day IS NOT NULL, strftime('%d/%m/%Y', date('now', '+' || sd.day || ' days', ? || ' day')), NULL),
-                       t.scheduled_time, t.physical_energy_cost, t.initial_mental_energy_cost, t.duration, t.initial_urgency, t.urgency_function, t.importance, t.mental_energy_cost_function, t.objective_id
+                       t.scheduled_time, t.deadline_date, t.deadline_time, t.physical_energy_cost, t.initial_mental_energy_cost, t.duration, t.initial_urgency, t.urgency_function, t.importance, t.mental_energy_cost_function, t.objective_id
                 FROM schedule_days_task_templates st
                 JOIN task_templates t ON st.task_template_id = t.id
                 JOIN schedule_days sd ON st.schedule_day_id = sd.id

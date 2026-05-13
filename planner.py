@@ -11,6 +11,52 @@ max_mental_energy = 50
 END_OF_DAY_HOUR = 22
 
 
+def _task_value(task, key):
+    try:
+        return task[key]
+    except (KeyError, IndexError, TypeError):
+        return None
+
+
+def _parse_task_datetime(task, date_key: str, time_key: str) -> datetime | None:
+    date_value = _task_value(task, date_key)
+    time_value = _task_value(task, time_key)
+
+    if date_value is None or time_value is None:
+        return None
+
+    parsed_date = None
+    if isinstance(date_value, datetime):
+        parsed_date = date_value.date()
+    elif hasattr(date_value, "year") and hasattr(date_value, "month") and hasattr(date_value, "day"):
+        parsed_date = date_value
+    else:
+        date_text = str(date_value).strip()
+        for date_format in ("%d/%m/%Y", "%Y-%m-%d"):
+            try:
+                parsed_date = datetime.strptime(date_text, date_format).date()
+                break
+            except ValueError:
+                continue
+
+    parsed_time = None
+    if hasattr(time_value, "hour") and hasattr(time_value, "minute"):
+        parsed_time = time_value
+    else:
+        time_text = str(time_value).strip()
+        for time_format in ("%H:%M:%S", "%H:%M"):
+            try:
+                parsed_time = datetime.strptime(time_text, time_format).time()
+                break
+            except ValueError:
+                continue
+
+    if parsed_date is None or parsed_time is None:
+        return None
+
+    return datetime.combine(parsed_date, parsed_time)
+
+
 def calculate_optimal_combination_of_tasks(tasks: list, mental_budget: int, physical_budget: int, time_constraint: int):
     print("Start\n")
     print(f"Mental budget: {mental_budget}, Physical budget: {physical_budget}, Time constraint: {time_constraint}\n")
@@ -63,9 +109,33 @@ def calculate_optimal_combination_of_tasks(tasks: list, mental_budget: int, phys
 def calculate_current_urgency(task, now: datetime = None) -> float:
     if now is None:
         now = datetime.now()
-    scheduled_time = datetime.strptime(task["scheduled_time"], "%H:%M:%S").replace(year=now.year, month=now.month, day=now.day)
-    if now <= scheduled_time:
+
+    earliest_start = _parse_task_datetime(task, "earliest_start_date", "earliest_start_time")
+    deadline = _parse_task_datetime(task, "deadline_date", "deadline_time")
+    scheduled_time = _parse_task_datetime(task, "scheduled_date", "scheduled_time")
+
+    if earliest_start is None or deadline is None or deadline <= earliest_start:
+        anchor_time = deadline or earliest_start or scheduled_time
+        return calculate_late_task_urgency(task, now, anchor_time)
+
+    if now <= earliest_start:
+        return 0.0
+
+    if now >= deadline:
+        return calculate_late_task_urgency(task, now, deadline)
+
+    elapsed_seconds = (now - earliest_start).total_seconds()
+    total_seconds = (deadline - earliest_start).total_seconds()
+    if total_seconds <= 0:
+        return 0.0
+
+    return max(0.0, min(100.0, (elapsed_seconds / total_seconds) * 100.0))
+
+
+def calculate_late_task_urgency(task, now: datetime, scheduled_time: datetime | None) -> float:
+    if scheduled_time is None:
         return task["initial_urgency"]
+
     urgency_function = get_function_by_id(task["urgency_function"])
     return calculate_urgency_in_time(now, scheduled_time, task["initial_urgency"], urgency_function)
 

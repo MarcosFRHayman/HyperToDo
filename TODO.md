@@ -8,38 +8,40 @@
 - [x] Define priority function (takes in urgência e importância)
 - [x] Add task template CRUD operations
 - [x] Research Simplex and Simplex implementations
-- [ ] Apply Operational Research to maximize priority of tasks using esforço físico e mental and time as restrictions
-    - [x] Try by brute force
-    - [ ] Try Genetic Algorithm
-    - [ ] Try Single restriction -> adds costs to priority function
 - [x] Create table on sqlite for schedule
         - id, name, duration (days), last_applied_on (date)
 - [x] Create schedule x task_template table
         - id, schedule_id, task_template_id, day (number)
 - [x] Create function to apply a schedule on my tasks
 - [x] Transform 'start_as_text' in main.py into a cli variable
-- [ ] Create a function to move uncompleted tasks to the next day
-        - [ ] Create a function to add feedback on the task to improve the scheduling algorithm (e.g., if a task was not completed, increase its urgency or physical/mental energy cost for the next day)
-                - [ ] Create a notes table to store feedback on tasks (id, task_id, type, note, created_on)
-- [x] Allow completion and starting of tasks to be registered as a timestamp different than now, but allow 'agora' as an option for efficiency sake, the same way 'hoje' is accepted as shortcut on scheduled_date registration and editing
-- [ ] Change logic on getting by name to return a single result based on a criteria
-        - [ ] Define disabiguation criteria (last created, last updated, most urgent, etc)
-- [ ] Create a function to schedule unscheduled tasks
 - [x] Create a new plan tables to store the initial plan generated and the plan evolution throughout the day
         - [x] plan table: id, created_on, updated_on, original_plan(plan_id)
         - [x] plan_task table: id, plan_id, task_id
+- [x] Allow completion and starting of tasks to be registered as a timestamp different than now, but allow 'agora' as an option for efficiency sake, the same way 'hoje' is accepted as shortcut on scheduled_date registration and editing
+- [x] Create function to apply a schedule on my tasks
+- [ ] Apply Operational Research to maximize priority of tasks using esforço físico e mental and time as restrictions
+    - [x] Try by brute force
+    - [ ] Try Genetic Algorithm
+    - [ ] Try Single restriction -> adds costs to priority function
+- [ ] Create a function to move uncompleted tasks to the next day
+        - [ ] Create a function to add feedback on the task to improve the scheduling algorithm (e.g., if a task was not completed, increase its urgency or physical/mental energy cost for the next day)
+                - [ ] Create a notes table to store feedback on tasks (id, task_id, type, note, created_on)
+- [ ] Change logic on getting by name to return a single result based on a criteria
+        - [ ] Define disabiguation criteria (last created, last updated, most urgent, etc)
+- [ ] Create a function to schedule unscheduled tasks
 - [ ] Increment task visualization to show starting time and completion time
 - [ ] Create filtering functions for task listing
 - [ ] Create CRUD for schedule
 - [ ] Create CRUD for functions
 - [ ] Create function visualization/simulation
-- [x] Create function to apply a schedule on my tasks
 - [ ] Allow for reading json or csv for creation functions
         - [ ] Refactor function to receive a dict and separate the input gathering from the validation and insertion
 - [ ] Separate a sql migrations folder
-- [ ] Change urgency calculation to be based on the time left until the deadline instead of a fixed increment per day after scheduled date
-        - [ ] Create new column deadline_date and deadline_time
+- [ ] Change urgency calculation to be based on the current time in relation to the earliest_start and the deadlinte
+        - [ ] Create new columns earliest_start_date and earliest_start_time on tasks
+        - [ ] Create new column deadline_date and deadline_time on tasks and task_templates
         - [ ] Change current scheduled_date and time to mean the date the task is planned to be done
+        - [ ] Change urgency calculation to be a value between 0 and 100, with 0 being current time is equal or befor the earliest start date and time and 100 being current time is equal or after deadlinte date and time
         - [ ] Use current behavior as a fallback for late tasks
 - [ ] Define energy cost categories and apply fuzzy logic
         - [ ] Define energy cost categories (low, medium, high)
