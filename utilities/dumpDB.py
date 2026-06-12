@@ -37,7 +37,7 @@ def dump_database(db_file, output_sql_file):
 if __name__ == "__main__":
     # --- Configuration ---
     # Replace these variables with your actual file names
-    SOURCE_DB = 'backup_todolist.db' 
+    SOURCE_DB = 'backup.db' 
     OUTPUT_SQL = 'backup_test.sql'
     
     dump_database(SOURCE_DB, OUTPUT_SQL)

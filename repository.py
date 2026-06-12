@@ -76,80 +76,6 @@ def get_tasks_started_today():
         print(f"An error occurred: {e}")
 
 
-def get_current_plan_for_today():
-    try:
-        with sqlite3.connect('todolist.db', detect_types=sqlite3.PARSE_DECLTYPES) as conn:
-            conn.row_factory = sqlite3.Row
-            cursor = conn.cursor()
-            cursor.execute('''
-                            SELECT *
-                            FROM plans
-                            WHERE date(created_on) = date('now', 'localtime')
-                            ORDER BY datetime(created_on) DESC, id DESC
-                            LIMIT 1
-                           ''')
-            result = cursor.fetchone()
-            cursor.close()
-            return result
-    except sqlite3.OperationalError as e:
-        print(f"An error occurred: {e}")
-
-
-def persist_daily_plan(task_ids: list[int]):
-    try:
-        with sqlite3.connect('todolist.db', detect_types=sqlite3.PARSE_DECLTYPES) as conn:
-            conn.row_factory = sqlite3.Row
-            cursor = conn.cursor()
-
-            cursor.execute('''
-                            SELECT id
-                            FROM plans
-                            WHERE date(created_on) = date('now', 'localtime')
-                              AND original_plan_id is NULL
-                            ORDER BY datetime(created_on) ASC, id ASC
-                            LIMIT 1
-                           ''')
-            original_plan = cursor.fetchone()
-            original_plan_id = original_plan['id'] if original_plan is not None else None
-
-            cursor.execute('''
-                            INSERT INTO plans (created_on, updated_on, original_plan_id)
-                            VALUES (datetime('now', 'localtime'), datetime('now', 'localtime'), ?)
-                           ''', (original_plan_id,))
-            plan_id = cursor.lastrowid
-
-            if task_ids:
-                cursor.executemany('''
-                                   INSERT INTO plan_tasks (plan_id, task_id)
-                                   VALUES (?, ?)
-                                   ''', [(plan_id, task_id) for task_id in task_ids])
-
-            conn.commit()
-            cursor.close()
-            return plan_id
-    except sqlite3.OperationalError as e:
-        print(f"An error occurred: {e}")
-        return None
-
-
-def get_plan_tasks(plan_id: int):
-    try:
-        with sqlite3.connect('todolist.db', detect_types=sqlite3.PARSE_DECLTYPES) as conn:
-            conn.row_factory = sqlite3.Row
-            cursor = conn.cursor()
-            cursor.execute('''
-                            SELECT pt.id, pt.plan_id, pt.task_id, t.name
-                            FROM plan_tasks pt
-                            JOIN tasks t ON t.id = pt.task_id
-                            WHERE pt.plan_id = ?
-                            ORDER BY pt.id ASC
-                           ''', (plan_id,))
-            results = cursor.fetchall()
-            cursor.close()
-            return results
-    except sqlite3.OperationalError as e:
-        print(f"An error occurred: {e}")
-
 
 def insert_task(task):
     try:
@@ -272,8 +198,115 @@ def delete_task_by_name(name):
         print(f"An error occurred: {e}")
 
 #-----------------------------------------------------------------------------------------------------------------------------------
+#               PLANS
+#-----------------------------------------------------------------------------------------------------------------------------------
+
+def select_all_plans():
+    try:
+        with sqlite3.connect('todolist.db',
+                            # detect_types=sqlite3.PARSE_DECLTYPES
+                             ) as conn:
+            conn.row_factory = sqlite3.Row
+            cursor = conn.cursor()
+            cursor.execute('SELECT * FROM plans')
+            results = cursor.fetchall()
+            cursor.close()
+            return results
+    except sqlite3.OperationalError as e:
+        print(f"An error occurred: {e}")
+
+def get_current_plan_for_today():
+    try:
+        with sqlite3.connect('todolist.db', detect_types=sqlite3.PARSE_DECLTYPES) as conn:
+            conn.row_factory = sqlite3.Row
+            cursor = conn.cursor()
+            cursor.execute('''
+                            SELECT *
+                            FROM plans
+                            WHERE date(created_on) = date('now', 'localtime')
+                            ORDER BY datetime(created_on) DESC, id DESC
+                            LIMIT 1
+                           ''')
+            result = cursor.fetchone()
+            cursor.close()
+            return result
+    except sqlite3.OperationalError as e:
+        print(f"An error occurred: {e}")
+
+
+def persist_daily_plan(task_ids: list[int]):
+    try:
+        with sqlite3.connect('todolist.db', detect_types=sqlite3.PARSE_DECLTYPES) as conn:
+            conn.row_factory = sqlite3.Row
+            cursor = conn.cursor()
+
+            cursor.execute('''
+                            SELECT id
+                            FROM plans
+                            WHERE date(created_on) = date('now', 'localtime')
+                              AND original_plan_id is NULL
+                            ORDER BY datetime(created_on) ASC, id ASC
+                            LIMIT 1
+                           ''')
+            original_plan = cursor.fetchone()
+            original_plan_id = original_plan['id'] if original_plan is not None else None
+
+            cursor.execute('''
+                            INSERT INTO plans (created_on, updated_on, original_plan_id)
+                            VALUES (datetime('now', 'localtime'), datetime('now', 'localtime'), ?)
+                           ''', (original_plan_id,))
+            plan_id = cursor.lastrowid
+
+            if task_ids:
+                cursor.executemany('''
+                                   INSERT INTO plan_tasks (plan_id, task_id)
+                                   VALUES (?, ?)
+                                   ''', [(plan_id, task_id) for task_id in task_ids])
+
+            conn.commit()
+            cursor.close()
+            return plan_id
+    except sqlite3.OperationalError as e:
+        print(f"An error occurred: {e}")
+        return None
+
+def get_plan_tasks(plan_id: int):
+    try:
+        with sqlite3.connect('todolist.db', detect_types=sqlite3.PARSE_DECLTYPES) as conn:
+            conn.row_factory = sqlite3.Row
+            cursor = conn.cursor()
+            cursor.execute('''
+                            SELECT pt.id, pt.plan_id, pt.task_id, t.name
+                            FROM plan_tasks pt
+                            JOIN tasks t ON t.id = pt.task_id
+                            WHERE pt.plan_id = ?
+                            ORDER BY pt.id ASC
+                           ''', (plan_id,))
+            results = cursor.fetchall()
+            cursor.close()
+            return results
+    except sqlite3.OperationalError as e:
+        print(f"An error occurred: {e}")
+
+
+
+#-----------------------------------------------------------------------------------------------------------------------------------
 #               TASK TEMPLATES
 #-----------------------------------------------------------------------------------------------------------------------------------
+
+def select_all_task_templates():
+    try:
+        with sqlite3.connect('todolist.db',
+                            # detect_types=sqlite3.PARSE_DECLTYPES
+                             ) as conn:
+            conn.row_factory = sqlite3.Row
+            cursor = conn.cursor()
+            cursor.execute('SELECT * FROM task_templates')
+            results = cursor.fetchall()
+            cursor.close()
+            return results
+    except sqlite3.OperationalError as e:
+        print(f"An error occurred: {e}")
 
 
 def generate_task_based_on_template(template_id):
