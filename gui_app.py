@@ -284,6 +284,71 @@ class PlanForm(tk.Toplevel):
             messagebox.showerror("Database Error", str(e))
 
 
+class WeeklyPlanForm(tk.Toplevel):
+    """Bridges weekly planner logic with a tabbed interface for daily review."""
+    def __init__(self, parent, title="Optimized Weekly Planner", refresh_callback=None):
+        super().__init__(parent)
+        self.title(title)
+        self.geometry("600x500")
+        self.refresh_callback = refresh_callback
+        
+        self.scroll_frame = ScrollableFrame(self, scroll_speed=3)
+        self.scroll_frame.pack(fill=tk.BOTH, expand=True)
+        form_container = self.scroll_frame.inner_frame
+
+        ttk.Label(form_container, text="Review Optimized Generated Weekly Tasks Below:", font=("Arial", 11, "bold")).pack(anchor=tk.W, pady=5, padx=5)
+        
+        # Use a Notebook (tabs) to separate the days of the week visually
+        self.notebook = ttk.Notebook(form_container)
+        self.notebook.pack(fill=tk.BOTH, expand=True, padx=5, pady=5)
+        
+        self.task_ids = []
+        self.load_planned_tasks()
+
+        btn_frame = ttk.Frame(form_container)
+        btn_frame.pack(fill=tk.X, pady=15, padx=5)
+        
+        ttk.Button(btn_frame, text="💾 Persist Weekly Plan", command=self.save_plan).pack(side=tk.RIGHT, padx=5)
+        ttk.Button(btn_frame, text="Cancel", command=self.destroy).pack(side=tk.RIGHT, padx=5)
+
+    def load_planned_tasks(self):
+        if not BACKEND_AVAILABLE: return
+        try:
+            weekly_plan = service.generate_weekly_plan()
+            days_of_week = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"]
+            
+            for day_int, task_data in weekly_plan.items():
+                day_name = days_of_week[int(day_int)] if 0 <= int(day_int) <= 6 else f"Day {day_int}"
+                
+                frame = ttk.Frame(self.notebook)
+                self.notebook.add(frame, text=day_name)
+                
+                list_scroll_y = ttk.Scrollbar(frame, orient=tk.VERTICAL)
+                listbox = tk.Listbox(frame, selectmode=tk.MULTIPLE, height=10, width=60, yscrollcommand=list_scroll_y.set)
+                list_scroll_y.config(command=listbox.yview)
+                list_scroll_y.pack(side=tk.RIGHT, fill=tk.Y)
+                listbox.pack(side=tk.LEFT, fill=tk.BOTH, expand=True, padx=5, pady=5)
+                
+                # Robustly handle both single tasks and lists of tasks per day
+                tasks = task_data if isinstance(task_data, list) else [task_data]
+                
+                for t in tasks:
+                    self.task_ids.append(t['id'])
+                    listbox.insert(tk.END, f"★ {t['name']} | Deadline: {t.get('deadline_date', '')} {t.get('deadline_time', '')}")
+        except Exception as e:
+             messagebox.showerror("Weekly Planner Error", str(e))
+
+    def save_plan(self):
+        if not BACKEND_AVAILABLE: return trigger_not_implemented()
+        try:
+            # Assuming persist_plan processes a batch of task IDs for the week
+            plan_id = service.persist_plan(self.task_ids)
+            messagebox.showinfo("Success", f"Weekly Plan saved successfully with ID: {plan_id}")
+            if self.refresh_callback: self.refresh_callback()
+            self.destroy()
+        except Exception as e:
+            messagebox.showerror("Database Error", str(e))
+
 class GenericListTab(ttk.Frame):
     """A list page module that automatically loads entries directly from the backend."""
     def __init__(self, parent, entity_name, columns, form_class, fetch_func=None, map_func=None, has_completion=False, scroll_speed=3, db_select_by_name_func=None, tasks_tab=None):
@@ -313,12 +378,6 @@ class GenericListTab(ttk.Frame):
         if self.has_completion:
             ttk.Button(self.toolbar, text="✓ Mark Completed", command=self.mark_completed).pack(side=tk.LEFT, padx=15)
         
-        # Custom button placement options for specialized tables
-        if self.entity_name == "Plan":
-            ttk.Button(self.toolbar, text="⚡ Plan Today's Tasks", command=self.trigger_today_planning).pack(side=tk.RIGHT, padx=5)
-        elif self.entity_name == "Schedule":
-            ttk.Button(self.toolbar, text="🗓 Apply Selected Routine", command=self.apply_routine).pack(side=tk.RIGHT, padx=5)
-
         # Treeview
         self.tree_frame = ttk.Frame(self)
         self.tree_frame.pack(fill=tk.BOTH, expand=True, padx=5, pady=5)
@@ -341,6 +400,9 @@ class GenericListTab(ttk.Frame):
         if self.entity_name == "Plan":
             ttk.Button(self.toolbar, text="👁 View/Complete Tasks", command=self.view_child_tasks).pack(side=tk.RIGHT, padx=5)
             ttk.Button(self.toolbar, text="⚡ Plan Today's Tasks", command=self.trigger_today_planning).pack(side=tk.RIGHT, padx=5)
+        elif self.entity_name == "Weekly Plan":
+            ttk.Button(self.toolbar, text="👁 View/Complete Tasks", command=self.view_child_tasks).pack(side=tk.RIGHT, padx=5)
+            ttk.Button(self.toolbar, text="📅 Plan This Week's Tasks", command=self.trigger_weekly_planning).pack(side=tk.RIGHT, padx=5)
         elif self.entity_name == "Schedule":
             ttk.Button(self.toolbar, text="👁 View Tasks", command=self.view_child_tasks).pack(side=tk.RIGHT, padx=5)
             ttk.Button(self.toolbar, text="🗓 Apply Selected Routine", command=self.apply_routine).pack(side=tk.RIGHT, padx=5)
@@ -417,6 +479,9 @@ class GenericListTab(ttk.Frame):
 
     def trigger_today_planning(self):
         PlanForm(self, refresh_callback=self.refresh_table_data)
+    
+    def trigger_weekly_planning(self):
+        WeeklyPlanForm(self, refresh_callback=self.refresh_table_data)
 
     def apply_routine(self):
         selected = self.tree.selection()
@@ -589,6 +654,15 @@ class TodoApp(tk.Tk):
             map_func=parse_plan_row
         )
         self.notebook.add(self.plans_tab, text="Plans")
+
+        # --- Separate Weekly Plans Tab ---
+        weekly_plan_cols = ("Weekly Plan ID", "Overview Metric")
+        self.weekly_plans_tab = GenericListTab(
+            self.notebook, "Weekly Plan", weekly_plan_cols, None,
+            fetch_func=None, # Update with your DB fetch method if weekly plans are stored in a specific table
+            map_func=parse_plan_row
+        )
+        self.notebook.add(self.weekly_plans_tab, text="Weekly Plans")
 
         # --- Separate Schedules/Routines Tab ---
         schedule_cols = ("Routine ID", "Routine Name", "Cycle Duration")

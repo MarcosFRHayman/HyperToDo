@@ -153,8 +153,8 @@ def calculate_urgency_in_time(now: datetime, scheduled_time: datetime, initial_u
         value += urgency_function["x2"] * ((time_diff * time_scale) ** 2) 
         value += urgency_function["x3"] * (time_diff * time_scale ** 3) 
         value += urgency_function["x4"] * (time_diff * time_scale ** 4) 
-        value += urgency_function["log"] * log(time_diff * time_scale) if urgency_function["log"] is not 0 and time_diff > 0 else 0
-        value += urgency_function["exp"] * exp(time_diff * time_scale) if urgency_function["exp"] is not 0 else 0
+        value += urgency_function["log"] * log(time_diff * time_scale) if urgency_function["log"] != 0 and time_diff > 0 else 0
+        value += urgency_function["exp"] * exp(time_diff * time_scale) if urgency_function["exp"] != 0 else 0
 
     #print(f"Time diff: {time_diff}, Urgency value: {value}")
     return value
@@ -241,7 +241,8 @@ def solve_weekly_tasks_to_do(tasks: list) -> dict[int, list[int]]:
     pareto_solutions = mils_solver.run()
     process_end = datetime.now()
     print(f"Process time: {process_end - process_start}")
-    return invert_dict_keys_and_values(pareto_solutions[0]) if len(pareto_solutions) > 0 else {}
+    first_solution: mils.Solution = pareto_solutions[0] if len(pareto_solutions) > 0 else None
+    return invert_dict_keys_and_values(first_solution.assignments) if len(pareto_solutions) > 0 else {}
 
 def create_task_objects_from_task_dict_for_weekly_plan(tasks: list[dict]) -> list[mils.Task]:
     task_objects = []

@@ -2,6 +2,7 @@ import repository
 import planner
 from date_util import parse_date, parse_time
 from datetime import datetime
+from util import sqliteRow_to_dict
 
 def save_task(task_data, is_update=False):
     """Parses relations and saves/updates a task."""
@@ -56,9 +57,10 @@ def generate_daily_plan():
 
 def generate_weekly_plan():
     """Fetches tasks, constraints, and returns optimized plan."""
-    tasks = repository.select_uncompleted_tasks_with_importance()
+    tasks_rows = repository.select_uncompleted_tasks_with_importance()
     #available_time = planner.get_time_constraint()
     #available_mental_energy, available_physical_energy = planner.get_mental_and_physical_budget()
+    tasks = [sqliteRow_to_dict(row) for row in tasks_rows]
     
     weekly_tasks = planner.get_weekly_tasks_to_do(tasks)
     return weekly_tasks

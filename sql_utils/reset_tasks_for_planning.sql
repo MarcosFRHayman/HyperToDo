@@ -1,0 +1,1 @@
+delete from tasks where completed_on is null;

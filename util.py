@@ -28,3 +28,7 @@ def select_from_options(options: list[str], secondary_options: dict[str, str] = 
             return selected_option
         print('Comando não reconhecido')
         configuration.output_write('Comando não reconhecido')
+
+def sqliteRow_to_dict(row):
+    """Converts a sqlite3.Row to a regular dictionary."""
+    return dict(row)

@@ -560,12 +560,14 @@ def apply_schedule(schedule_id: int, day_modifier: int = 0):
                 INSERT INTO tasks (name, created_date, scheduled_date, scheduled_time, deadline_date, deadline_time, physical_energy_cost, initial_mental_energy_cost, duration, initial_urgency, urgency_function, importance, importance_function, objective_id)
                 SELECT t.name, date('now'), 
                        iif(sd.day IS NOT NULL, strftime('%d/%m/%Y', date('now', '+' || sd.day || ' days', ? || ' day')), NULL),
-                       t.scheduled_time, t.deadline_date, t.deadline_time, t.physical_energy_cost, t.initial_mental_energy_cost, t.duration, t.initial_urgency, t.urgency_function, t.importance, t.mental_energy_cost_function, t.objective_id
+                       t.scheduled_time, 
+                       iif(sd.day IS NOT NULL, strftime('%d/%m/%Y', date('now', '+' || sd.day || ' days', ? || ' day')), NULL),
+                        t.deadline_time, t.physical_energy_cost, t.initial_mental_energy_cost, t.duration, t.initial_urgency, t.urgency_function, t.importance, t.mental_energy_cost_function, t.objective_id
                 FROM schedule_days_task_templates st
                 JOIN task_templates t ON st.task_template_id = t.id
                 JOIN schedule_days sd ON st.schedule_day_id = sd.id
                 WHERE sd.schedule_id = ?
-            ''', (str(day_modifier), schedule_id))
+            ''', (str(day_modifier), str(day_modifier), schedule_id))
             conn.commit()
             cursor.close()
             return True
