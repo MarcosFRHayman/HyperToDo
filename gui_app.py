@@ -262,26 +262,26 @@ class PlanForm(tk.Toplevel):
         ttk.Button(btn_frame, text="💾 Persist Plan to Database", command=self.save_plan).pack(side=tk.RIGHT, padx=5)
         ttk.Button(btn_frame, text="Cancel", command=self.destroy).pack(side=tk.RIGHT, padx=5)
 
-def load_planned_tasks(self):
-    if not BACKEND_AVAILABLE: return
-    try:
-        optimized_tasks, _ = service.generate_daily_plan()
-        self.task_ids = [item["task"]['id'] for item in optimized_tasks]
-        for item in optimized_tasks:
-            task = item["task"]
-            self.task_listbox.insert(tk.END, f"★ {task['name']} | Priority: {item.get('priority', 'N/A')} | Duration: {task['duration']}m")
-    except Exception as e:
-            messagebox.showerror("Planner Error", str(e))
+    def load_planned_tasks(self):
+        if not BACKEND_AVAILABLE: return
+        try:
+            optimized_tasks, _ = service.generate_daily_plan()
+            self.task_ids = [item["task"]['id'] for item in optimized_tasks]
+            for item in optimized_tasks:
+                task = item["task"]
+                self.task_listbox.insert(tk.END, f"★ {task['name']} | Priority: {item.get('priority', 'N/A')} | Duration: {task['duration']}m")
+        except Exception as e:
+                messagebox.showerror("Planner Error", str(e))
 
-def save_plan(self):
-    if not BACKEND_AVAILABLE: return trigger_not_implemented()
-    try:
-        plan_id = service.persist_plan(self.task_ids)
-        messagebox.showinfo("Success", f"Plan saved successfully with ID: {plan_id}")
-        if self.refresh_callback: self.refresh_callback()
-        self.destroy()
-    except Exception as e:
-        messagebox.showerror("Database Error", str(e))
+    def save_plan(self):
+        if not BACKEND_AVAILABLE: return trigger_not_implemented()
+        try:
+            plan_id = service.persist_plan(self.task_ids)
+            messagebox.showinfo("Success", f"Plan saved successfully with ID: {plan_id}")
+            if self.refresh_callback: self.refresh_callback()
+            self.destroy()
+        except Exception as e:
+            messagebox.showerror("Database Error", str(e))
 
 
 class GenericListTab(ttk.Frame):
