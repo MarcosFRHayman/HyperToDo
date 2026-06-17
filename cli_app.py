@@ -13,6 +13,8 @@ from fuzzywuzzy import fuzz
 from vosk import SetLogLevel
 import argparse
 
+import service
+
 OPTIONS = consts.OPTIONS
 ACCEPTANCE_RATIO = consts.ACCEPTANCE_RATIO
 TASK_OPTIONS = consts.TASK_OPTIONS
@@ -111,7 +113,7 @@ def register_task_menu_action():
     task['importance'] = int(configuration.input_read('Importância', feedback=True))
     task['objective_id'] = repository.get_objective_id_by_name(configuration.input_read('Nome do objetivo relacionado', feedback=True))
     print(task)
-    repository.insert_task(task)
+    service.save_task(task, is_update=False)
     return 'Tarefa criada'
 
 def list_tasks_menu_action():
@@ -192,7 +194,7 @@ def edit_task_menu_action():
                 task['importance_function'] = repository.get_function_by_name(configuration.input_read('Função de importância', feedback=True))
                 task['importance'] = int(configuration.input_read('Importância', feedback=True))
                 task['objective_id'] = repository.get_objective_id_by_name(configuration.input_read('Nome do objetivo relacionado', feedback=True))
-        repository.update_task(task)
+        service.save_task(task, is_update=True)
         return 'Tarefa editada'
     else:
         configuration.output_write('Tarefa não encontrada')
@@ -235,12 +237,7 @@ def edit_task_column(task, column):
     return 'Tarefa editada'
 
 def plan_task_menu_action():
-    tasks = repository.select_tasks_for_today_or_not_scheduled_with_importance()
-    for task in tasks:
-        configuration.output_write(f"Tarefa: {task['name']}, duração: {task['duration']} min, físico: {task['physical_energy_cost']}, mental: {task['initial_mental_energy_cost']}")
-    available_time = get_time_constraint()
-    available_mental_energy, available_physical_energy = get_mental_and_physical_budget()
-    (optimized_tasks, discarded_tasks) = get_tasks_to_do(tasks, available_mental_energy, available_physical_energy, available_time)
+    optimized_tasks, discarded_tasks = service.generate_daily_plan() 
     for optimized_task in optimized_tasks:
         task = optimized_task["task"]
         configuration.output_write(f"Tarefa: {task['name']}, prioridade: {optimized_task['priority']}, duração: {task['duration']} min, físico: {task['physical_energy_cost']}, mental: {task['initial_mental_energy_cost']}")
@@ -278,14 +275,11 @@ def delete_task_menu_action():
 
 def mark_task_as_completed_menu_action():
     name = configuration.input_read('Nome da tarefa a ser marcada como feita\n', feedback=True)
-    task = repository.select_task_by_name_for_today_or_not_scheduled(name)
-    if task:
-        time_input = configuration.input_read('Quando a tarefa foi concluída? (formato HH:MM ou natural)\n', feedback=True)
-        completed_time = parse_time(time_input) or datetime.now().time()
-        timestamp = datetime.combine(datetime.now().date(), completed_time).strftime('%Y-%m-%d %H:%M:%S')
-        success = repository.mark_task_as_completed(task['id'], timestamp)
-        if success:
-            return 'Tarefa marcada como feita'
+    time_input = configuration.input_read('Quando a tarefa foi concluída? (formato HH:MM ou natural)\n', feedback=True)
+    
+    success, result = service.mark_task_as_completed_by_name(name, time_input)
+    if success:
+        return 'Tarefa marcada como feita'
     else:
         return 'Tarefa não encontrada'
 
@@ -464,7 +458,7 @@ def list_schedules_menu_action():
 def apply_schedule_menu_action():
     schedule_id = configuration.input_read('Id da rotina a ser aplicada\n', feedback=True)
     day_modifier = configuration.input_read('Quantos dias a partir de hoje deseja aplicar a rotina? (0 para hoje, 1 para amanhã, etc)\n', feedback=True)
-    success = repository.apply_schedule(schedule_id, day_modifier=int(day_modifier))
+    success = service.apply_schedule(schedule_id, int(day_modifier))
     if success:
         return 'Rotina aplicada com sucesso'
     else:

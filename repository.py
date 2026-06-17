@@ -20,6 +20,43 @@ def select_all_tasks():
     except sqlite3.OperationalError as e:
         print(f"An error occurred: {e}")
 
+def get_tasks_by_plan_id(plan_id: int):
+    try:
+        with sqlite3.connect('todolist.db', detect_types=sqlite3.PARSE_DECLTYPES) as conn:
+            conn.row_factory = sqlite3.Row
+            cursor = conn.cursor()
+            cursor.execute('''
+                            SELECT t.*
+                            FROM tasks t
+                            JOIN plan_tasks pt ON pt.task_id = t.id
+                            WHERE pt.plan_id = ?
+                            ORDER BY t.id ASC
+                           ''', (plan_id,))
+            results = cursor.fetchall()
+            cursor.close()
+            return results
+    except sqlite3.OperationalError as e:
+        print(f"An error occurred: {e}")
+
+def get_tasks_by_schedule_id(schedule_id: int):
+    try:
+        with sqlite3.connect('todolist.db', detect_types=sqlite3.PARSE_DECLTYPES) as conn:
+            conn.row_factory = sqlite3.Row
+            cursor = conn.cursor()
+            cursor.execute('''
+                            SELECT t.*
+                            FROM tasks t
+                            JOIN schedule_days_task_templates st ON st.task_template_id = t.task_template_id
+                            JOIN schedule_days sd ON st.schedule_day_id = sd.id
+                            WHERE sd.schedule_id = ?
+                            ORDER BY t.id ASC
+                           ''', (schedule_id,))
+            results = cursor.fetchall()
+            cursor.close()
+            return results
+    except sqlite3.OperationalError as e:
+        print(f"An error occurred: {e}")
+
 def select_tasks_for_today_or_not_scheduled_with_importance() -> list[sqlite3.Row]:
     try:
         with sqlite3.connect('todolist.db', detect_types=sqlite3.PARSE_DECLTYPES) as conn:
@@ -42,6 +79,28 @@ def select_tasks_for_today_or_not_scheduled_with_importance() -> list[sqlite3.Ro
             return results
     except sqlite3.OperationalError as e:
         print(f"An error occurred: {e}")
+
+def select_uncompleted_tasks_with_importance() -> list[sqlite3.Row]:
+    try:
+        with sqlite3.connect('todolist.db', detect_types=sqlite3.PARSE_DECLTYPES) as conn:
+            conn.row_factory = sqlite3.Row
+            cursor = conn.cursor()
+            cursor.execute('''
+                            SELECT t.id, t.name, t.scheduled_date, t.scheduled_time, 
+                            t.earliest_start_date, t.earliest_start_time, t.deadline_date, t.deadline_time,
+                            t.physical_energy_cost, t.initial_mental_energy_cost, duration, t.initial_urgency,
+                            t.urgency_function, t.importance_function, o.importance + t.importance as importance,
+                            t.started_on
+                            FROM tasks t
+                            LEFT JOIN objectives o on o.id = t.objective_id
+                            WHERE t.completed_on is null
+                           ''')
+            results = cursor.fetchall()
+            cursor.close()
+            return results
+    except sqlite3.OperationalError as e:
+        print(f"An error occurred: {e}")
+
 
 def get_tasks_completed_today():
     try:
@@ -74,8 +133,6 @@ def get_tasks_started_today():
             return results
     except sqlite3.OperationalError as e:
         print(f"An error occurred: {e}")
-
-
 
 def insert_task(task):
     try:

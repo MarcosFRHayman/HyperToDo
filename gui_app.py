@@ -3,6 +3,7 @@ from tkinter import ttk
 from tkinter import messagebox
 import tkinter.font as tkfont
 from datetime import datetime
+import service
 
 # --- Direct Integration with Existing CLI Backend ---
 try:
@@ -127,42 +128,29 @@ class TaskForm(tk.Toplevel):
         btn_text = "Update Task" if self.instance_data else "Save Task"
         ttk.Button(form_container, text=btn_text, command=self.save_task).grid(row=len(fields), column=0, columnspan=2, pady=15)
 
-    def save_task(self):
-        if not BACKEND_AVAILABLE: return trigger_not_implemented()
-        
-        # Build dictionary from form contents
-        task = dict(self.instance_data) if self.instance_data else {}
-        task.update({
-            'name': self.widgets["name"].get(),
-            'scheduled_date': parse_date(self.widgets["scheduled_date"].get() or "hoje"),
-            'scheduled_time': parse_time(self.widgets["scheduled_time"].get() or "23:59"),
-            'physical_energy_cost': int(self.widgets["physical_energy_cost"].get() or 0),
-            'initial_mental_energy_cost': int(self.widgets["initial_mental_energy_cost"].get() or 0),
-            'duration': int(self.widgets["duration"].get() or 0),
-            'initial_urgency': int(self.widgets["initial_urgency"].get() or 0),
-            'importance': int(self.widgets["importance"].get() or 0),
-        })
-        
-        urg_func_str = self.widgets["urgency_function"].get()
-        imp_func_str = self.widgets["importance_function"].get() 
-        obj_name = self.widgets["objective_id"].get()
-
-        if urg_func_str: task['urgency_function'] = repository.get_function_by_name(urg_func_str)
-        if imp_func_str: task['importance_function'] = repository.get_function_by_name(imp_func_str)
-        if obj_name: task['objective_id'] = repository.get_objective_id_by_name(obj_name)
-        
-        try:
-            if self.instance_data:
-                repository.update_task(task)
-                messagebox.showinfo("Success", "Task Updated Successfully!")
-            else:
-                repository.insert_task(task)
-                messagebox.showinfo("Success", "Task Created Successfully!")
-            
-            if self.refresh_callback: self.refresh_callback()
-            self.destroy()
-        except Exception as e:
-            messagebox.showerror("Database Error", str(e))
+def save_task(self):
+    if not BACKEND_AVAILABLE: return trigger_not_implemented()
+    task = dict(self.instance_data) if self.instance_data else {}
+    task.update({
+        'name': self.widgets["name"].get(),
+        'scheduled_date': self.widgets["scheduled_date"].get(),
+        'scheduled_time': self.widgets["scheduled_time"].get(),
+        'physical_energy_cost': int(self.widgets["physical_energy_cost"].get() or 0),
+        'initial_mental_energy_cost': int(self.widgets["initial_mental_energy_cost"].get() or 0),
+        'duration': int(self.widgets["duration"].get() or 0),
+        'initial_urgency': int(self.widgets["initial_urgency"].get() or 0),
+        'importance': int(self.widgets["importance"].get() or 0),
+        'urgency_function': self.widgets["urgency_function"].get(),
+        'importance_function': self.widgets["importance_function"].get(),
+        'objective_id': self.widgets["objective_id"].get()
+    })
+    try:
+        service.save_task(task, is_update=bool(self.instance_data))
+        messagebox.showinfo("Success", "Task Saved!")
+        if self.refresh_callback: self.refresh_callback()
+        self.destroy()
+    except Exception as e:
+        messagebox.showerror("Database Error", str(e))
 
 
 class TemplateForm(tk.Toplevel):
@@ -216,35 +204,24 @@ class TemplateForm(tk.Toplevel):
         template = dict(self.instance_data) if self.instance_data else {}
         template.update({
             'name': self.widgets["name"].get(),
-            'scheduled_time': parse_time(self.widgets["scheduled_time"].get() or "23:59"),
+            'scheduled_time': self.widgets["scheduled_time"].get(),
             'physical_energy_cost': int(self.widgets["physical_energy_cost"].get() or 0),
             'initial_mental_energy_cost': int(self.widgets["initial_mental_energy_cost"].get() or 0),
             'duration': int(self.widgets["duration"].get() or 0),
             'initial_urgency': int(self.widgets["initial_urgency"].get() or 0),
             'importance': int(self.widgets["importance"].get() or 0),
+            'urgency_function': self.widgets["urgency_function"].get(),
+            'importance_function': self.widgets["importance_function"].get(),
+            'objective_id': self.widgets["objective_id"].get()
         })
         
-        urg_func_str = self.widgets["urgency_function"].get()
-        imp_func_str = self.widgets["importance_function"].get() 
-        obj_name = self.widgets["objective_id"].get()
-
-        if urg_func_str: template['urgency_function'] = repository.get_function_by_name(urg_func_str)
-        if imp_func_str: template['importance_function'] = repository.get_function_by_name(imp_func_str)
-        if obj_name: template['objective_id'] = repository.get_objective_id_by_name(obj_name)
-        
         try:
-            if self.instance_data:
-                repository.update_task_template(template)
-                messagebox.showinfo("Success", "Template Updated Successfully!")
-            else:
-                repository.insert_task_template(template)
-                messagebox.showinfo("Success", "Template Created Successfully!")
-                
+            service.save_template(template, is_update=bool(self.instance_data))
+            messagebox.showinfo("Success", "Template Saved!")
             if self.refresh_callback: self.refresh_callback()
             self.destroy()
         except Exception as e:
             messagebox.showerror("Database Error", str(e))
-
 
 class PlanForm(tk.Toplevel):
     """Bridges planner generation logic directly with automated view rendering and persistence commands."""
@@ -285,31 +262,26 @@ class PlanForm(tk.Toplevel):
         ttk.Button(btn_frame, text="💾 Persist Plan to Database", command=self.save_plan).pack(side=tk.RIGHT, padx=5)
         ttk.Button(btn_frame, text="Cancel", command=self.destroy).pack(side=tk.RIGHT, padx=5)
 
-    def load_planned_tasks(self):
-        if not BACKEND_AVAILABLE: return
-        try:
-            tasks = repository.select_tasks_for_today_or_not_scheduled_with_importance()
-            available_time = planner.get_time_constraint()
-            available_mental_energy, available_physical_energy = planner.get_mental_and_physical_budget()
-            optimized_tasks, _ = planner.get_tasks_to_do(tasks, available_mental_energy, available_physical_energy, available_time)
-            
-            self.task_ids = []
-            for item in optimized_tasks:
-                task = item["task"]
-                self.task_ids.append(task['id'])
-                self.task_listbox.insert(tk.END, f"★ {task['name']} | Priority: {item.get('priority', 'N/A')} | Duration: {task['duration']}m")
-        except Exception as e:
-             messagebox.showerror("Planner Error", str(e))
+def load_planned_tasks(self):
+    if not BACKEND_AVAILABLE: return
+    try:
+        optimized_tasks, _ = service.generate_daily_plan()
+        self.task_ids = [item["task"]['id'] for item in optimized_tasks]
+        for item in optimized_tasks:
+            task = item["task"]
+            self.task_listbox.insert(tk.END, f"★ {task['name']} | Priority: {item.get('priority', 'N/A')} | Duration: {task['duration']}m")
+    except Exception as e:
+            messagebox.showerror("Planner Error", str(e))
 
-    def save_plan(self):
-        if not BACKEND_AVAILABLE: return trigger_not_implemented()
-        try:
-            plan_id = repository.persist_daily_plan(self.task_ids)
-            messagebox.showinfo("Success", f"Plan saved successfully with ID: {plan_id}")
-            if self.refresh_callback: self.refresh_callback()
-            self.destroy()
-        except Exception as e:
-            messagebox.showerror("Database Error", str(e))
+def save_plan(self):
+    if not BACKEND_AVAILABLE: return trigger_not_implemented()
+    try:
+        plan_id = service.persist_plan(self.task_ids)
+        messagebox.showinfo("Success", f"Plan saved successfully with ID: {plan_id}")
+        if self.refresh_callback: self.refresh_callback()
+        self.destroy()
+    except Exception as e:
+        messagebox.showerror("Database Error", str(e))
 
 
 class GenericListTab(ttk.Frame):
@@ -365,6 +337,13 @@ class GenericListTab(ttk.Frame):
         self.tree.pack(side=tk.LEFT, fill=tk.BOTH, expand=True)
         
         self.tree.tag_configure('completed', foreground='gray', font=self.strike_font)
+
+        if self.entity_name == "Plan":
+            ttk.Button(self.toolbar, text="👁 View/Complete Tasks", command=self.view_child_tasks).pack(side=tk.RIGHT, padx=5)
+            ttk.Button(self.toolbar, text="⚡ Plan Today's Tasks", command=self.trigger_today_planning).pack(side=tk.RIGHT, padx=5)
+        elif self.entity_name == "Schedule":
+            ttk.Button(self.toolbar, text="👁 View Tasks", command=self.view_child_tasks).pack(side=tk.RIGHT, padx=5)
+            ttk.Button(self.toolbar, text="🗓 Apply Selected Routine", command=self.apply_routine).pack(side=tk.RIGHT, padx=5)
 
         # High-speed scrolling bindings
         self.tree.bind("<MouseWheel>", self._on_tree_vertical_scroll)
@@ -504,6 +483,48 @@ class GenericListTab(ttk.Frame):
                     messagebox.showwarning("Not Found", f"Task '{name}' could not be evaluated.")
             except Exception as e:
                 messagebox.showerror("Error", str(e))
+
+    def view_child_tasks(self):
+        selected = self.tree.selection()
+        if not selected:
+            messagebox.showwarning("Selection Required", "Please select a row first.")
+            return
+            
+        values = self.tree.item(selected[0], 'values')
+        entity_id = values[0]
+        
+        dialog = tk.Toplevel(self)
+        dialog.title(f"Tasks for {self.entity_name} {entity_id}")
+        dialog.geometry("400x300")
+        
+        listbox = tk.Listbox(dialog, width=50, height=12)
+        listbox.pack(fill=tk.BOTH, expand=True, padx=10, pady=10)
+        
+        tasks = []
+        if self.entity_name == "Plan":
+            tasks = service.get_tasks_for_plan(entity_id)
+        elif self.entity_name == "Schedule":
+            tasks = service.get_tasks_for_schedule(entity_id)
+            
+        for t in tasks:
+            status = "✓ " if t['completed_on'] else "☐ "
+            listbox.insert(tk.END, f"{status} {t['name']} ({t['duration']}m)")
+            
+        # Only add the "Mark Complete" button if it's a Plan
+        if self.entity_name == "Plan":
+            def mark_selected():
+                sel_idx = listbox.curselection()
+                if not sel_idx: return
+                task_name = tasks[sel_idx[0]]['name']
+                success, _ = service.mark_task_as_completed_by_name(task_name)
+                if success:
+                    # Visually update the listbox item
+                    current_text = listbox.get(sel_idx[0])
+                    listbox.delete(sel_idx[0])
+                    listbox.insert(sel_idx[0], current_text.replace("☐", "✓", 1))
+                    if self.has_completion: self.refresh_table_data() # Update main UI if needed
+            
+            ttk.Button(dialog, text="Mark Selected as Completed", command=mark_selected).pack(pady=5)
 
 
 class TodoApp(tk.Tk):

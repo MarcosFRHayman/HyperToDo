@@ -1,6 +1,8 @@
-from datetime import datetime
+from datetime import datetime, timedelta
 from repository import get_function_by_id, get_tasks_completed_today, get_tasks_started_today
 from math import log, exp
+
+import mils
 
 urgency_weight = 1.0
 importance_weight = 1.0
@@ -8,6 +10,7 @@ importance_weight = 1.0
 max_physical_energy = 30
 max_mental_energy = 50
 
+START_OF_DAY_HOUR = 7
 END_OF_DAY_HOUR = 22
 
 
@@ -137,7 +140,7 @@ def calculate_late_task_urgency(task, now: datetime, scheduled_time: datetime | 
         return task["initial_urgency"]
 
     urgency_function = get_function_by_id(task["urgency_function"])
-    return calculate_urgency_in_time(now, scheduled_time, task["initial_urgency"], urgency_function)
+    return 100 + calculate_urgency_in_time(now, scheduled_time, task["initial_urgency"], urgency_function)
 
 def calculate_urgency_in_time(now: datetime, scheduled_time: datetime, initial_urgency: float, urgency_function) -> float:
     #TODO: get the time_scale from the function in the database
@@ -156,8 +159,17 @@ def calculate_urgency_in_time(now: datetime, scheduled_time: datetime, initial_u
     #print(f"Time diff: {time_diff}, Urgency value: {value}")
     return value
 
-def calculate_current_priority(task):
-    return task["duration"] * importance_weight * task["importance"] + urgency_weight * calculate_current_urgency(task, datetime.now())
+def calculate_current_priority(task, time: datetime = None) -> float:
+    if time is None:
+        time = datetime.now()
+    return task["duration"] * importance_weight * (100 * (task["importance"] / 12)) + urgency_weight * calculate_current_urgency(task, time)
+
+def calculate_weekly_priority(task, time: datetime = None) -> float:
+    if time is None:
+        time = datetime.now()
+    # For weekly priority, we consider urgency as a penalty, because we want "calmer" weeks as solutions
+    return task["duration"] * importance_weight * (100 * (task["importance"] / 12)) + urgency_weight * (100 - calculate_current_urgency(task, time))
+
 
 def get_tasks_to_do(tasks: list, mental_budget: int, physical_budget: int, time_constraint: int):
     process_start = datetime.now()
@@ -207,3 +219,54 @@ def entire_list_binary_true(binary_list: list[bool]):
         if not value:
             return False
     return True
+
+def get_weekly_tasks_to_do(tasks: list[dict]) -> dict[int, list[dict]]:
+    task_by_id_dict = {task["id"]: task for task in tasks}
+    solution = solve_weekly_tasks_to_do(tasks)
+    # we need to convert the task ids in the solution to the corresponding task objects, and then sort them by priority
+    task_solution = {}
+    for day, task_ids in solution.items():
+        for task_id in task_ids:
+            if day not in task_solution:
+                task_solution[day] = []
+            task_solution[day].append(task_by_id_dict[task_id])
+    return task_solution
+
+
+def solve_weekly_tasks_to_do(tasks: list) -> dict[int, list[int]]:
+    process_start = datetime.now()
+    tasks_objs = create_task_objects_from_task_dict_for_weekly_plan(tasks)
+    #sorted_tasks = sorted(tasks, key=lambda x: x["priority"], reverse=True)
+    mils_solver = mils.MILS(tasks_objs, [16*60] * 7, 200, 0.25)
+    pareto_solutions = mils_solver.run()
+    process_end = datetime.now()
+    print(f"Process time: {process_end - process_start}")
+    return invert_dict_keys_and_values(pareto_solutions[0]) if len(pareto_solutions) > 0 else {}
+
+def create_task_objects_from_task_dict_for_weekly_plan(tasks: list[dict]) -> list[mils.Task]:
+    task_objects = []
+    for task in tasks:
+        task_object = mils.Task(
+            task_id=task["id"],
+            duration=task["duration"],
+            priorities=calculate_priorities_for_current_week(task)
+        )
+        task_objects.append(task_object)
+    return task_objects
+
+def calculate_priorities_for_current_week(task: dict) -> list[float]:
+    priorities = []
+    for day_offset in range(7):
+        future_time = datetime.now().replace(hour=START_OF_DAY_HOUR, minute=0, second=0, microsecond=0) + timedelta(days=day_offset)
+        task["priority"] = calculate_weekly_priority(task, future_time)
+        priorities.append(task["priority"])
+    return priorities
+
+def invert_dict_keys_and_values(d: dict) -> dict:
+    new_dict = {}
+    for k, v in d.items():
+        if new_dict.get(v) is None:
+            new_dict[v] = [k]
+        else:
+            new_dict[v].append(k)
+    return new_dict
