@@ -2,7 +2,7 @@ import random
 import copy
 
 class Task:
-    def __init__(self, task_id, duration, priorities):
+    def __init__(self, task_id, duration, priorities: list[float]):
         self.task_id = task_id
         self.duration = duration
         self.priorities = priorities  # List of 7 priorities, one for each knapsack
@@ -44,7 +44,7 @@ class Solution:
         return better_in_at_least_one
 
 class MILS:
-    def __init__(self, tasks, capacities, max_iterations=100, perturbation_strength=0.2):
+    def __init__(self, tasks: list[Task], capacities: list[int], max_iterations=100, perturbation_strength=0.2):
         self.tasks = tasks
         self.capacities = capacities
         self.num_knapsacks = len(capacities)
@@ -65,13 +65,15 @@ class MILS:
             self.pareto_archive = [sol for sol in self.pareto_archive if not solution.dominates(sol)]
             self.pareto_archive.append(solution.copy())
 
-    def greedy_randomized_construction(self):
+    def greedy_randomized_construction(self, alfa=0.1):
         """ Phase 1: Construct a valid initial solution semi-randomly """
         sol = Solution(self.num_knapsacks)
-        unassigned_tasks = list(self.tasks)
-        random.shuffle(unassigned_tasks) # Randomize insertion order
+        unassigned_tasks = sorted(self.tasks, key=lambda t: sum(t.priorities)/(t.duration * 7 if t.duration > 0 else 1), reverse=True) # Sort by max priority
+        restricted_candidate_list_size = max(1, int(len(unassigned_tasks) * alfa))
+        restricted_candidate_list = unassigned_tasks[:restricted_candidate_list_size]
+        random.shuffle(restricted_candidate_list) # Randomize insertion order
 
-        for task in unassigned_tasks:
+        for task in restricted_candidate_list:
             sol.assignments[task.task_id] = -1
             # Evaluate the best valid knapsack for this task (Greedy aspect)
             best_k, best_priority = -1, -1
@@ -89,39 +91,47 @@ class MILS:
                 
         return sol
 
-    def local_search(self, solution):
+    def local_search(self, solution, beta=0.5):
         """ Phase 2: Refine solution to local optimum (Add/Swap movements) """
         improved = True
-        best_sol = solution.copy()
+        marked = [0] * len(self.tasks) # To track which tasks have been considered for moves
         
+        while sum(marked) < len(self.tasks):
+            aux_sol = solution.copy()
+
+            unassigned_tasks = [t for t in self.tasks if aux_sol.assignments[t.task_id] == -1]
+            assigned_tasks = [t for t in self.tasks if aux_sol.assignments[t.task_id] != -1]
+
+
+
         while improved:
             improved = False
-            unassigned_tasks = [t for t in self.tasks if best_sol.assignments[t.task_id] == -1]
-            assigned_tasks = [t for t in self.tasks if best_sol.assignments[t.task_id] != -1]
+            unassigned_tasks = [t for t in self.tasks if aux_sol.assignments[t.task_id] == -1]
+            assigned_tasks = [t for t in self.tasks if aux_sol.assignments[t.task_id] != -1]
             
             # Attempt 1: Insert unassigned tasks if capacity allows
             for task in unassigned_tasks:
                 for k in range(self.num_knapsacks):
-                    if best_sol.knapsack_durations[k] + task.duration <= self.capacities[k]:
-                        best_sol.assign(task, k)
+                    if aux_sol.knapsack_durations[k] + task.duration <= self.capacities[k]:
+                        aux_sol.assign(task, k)
                         improved = True
                         break # Go to next task if assigned
             
             # Attempt 2: Swap assigned task to a different knapsack to yield higher priority
             if not improved:
                 for task in assigned_tasks:
-                    current_k = best_sol.assignments[task.task_id]
+                    current_k = aux_sol.assignments[task.task_id]
                     for k in range(self.num_knapsacks):
                         if k != current_k:
                             # Check if valid and yields better priority in new knapsack
-                            if best_sol.knapsack_durations[k] + task.duration <= self.capacities[k] and \
+                            if aux_sol.knapsack_durations[k] + task.duration <= self.capacities[k] and \
                                task.priorities[k] > task.priorities[current_k]:
-                                best_sol.remove(task)
-                                best_sol.assign(task, k)
+                                aux_sol.remove(task)
+                                aux_sol.assign(task, k)
                                 improved = True
                                 break
 
-        return best_sol
+        return aux_sol
 
     def perturbation(self, solution):
         """ Phase 3: Escape local minimum by mutating the solution """
