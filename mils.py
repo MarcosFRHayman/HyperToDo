@@ -71,6 +71,7 @@ class MILS:
         unassigned_tasks = sorted(self.tasks, key=lambda t: sum(t.priorities)/(t.duration * 7 if t.duration > 0 else 1), reverse=True) # Sort by max priority
         restricted_candidate_list_size = max(1, int(len(unassigned_tasks) * alfa))
         restricted_candidate_list = unassigned_tasks[:restricted_candidate_list_size]
+        out_of_restricted_list = unassigned_tasks[restricted_candidate_list_size:]
         random.shuffle(restricted_candidate_list) # Randomize insertion order
 
         for task in restricted_candidate_list:
@@ -88,19 +89,23 @@ class MILS:
                 # Randomly pick among the top choices to add variation (GRASP logic)
                 best_k = random.choice(valid_knapsacks)
                 sol.assign(task, best_k)
+
+        for task in out_of_restricted_list:
+            sol.assignments[task.task_id] = -1
                 
         return sol
 
     def local_search(self, solution, beta=0.5):
         """ Phase 2: Refine solution to local optimum (Add/Swap movements) """
         improved = True
+        aux_sol = solution.copy()
         marked = [0] * len(self.tasks) # To track which tasks have been considered for moves
         
-        while sum(marked) < len(self.tasks):
-            aux_sol = solution.copy()
+        #while sum(marked) < len(self.tasks):
+        #    aux_sol = solution.copy()
 
-            unassigned_tasks = [t for t in self.tasks if aux_sol.assignments[t.task_id] == -1]
-            assigned_tasks = [t for t in self.tasks if aux_sol.assignments[t.task_id] != -1]
+        #    unassigned_tasks = [t for t in self.tasks if aux_sol.assignments[t.task_id] == -1]
+        #    assigned_tasks = [t for t in self.tasks if aux_sol.assignments[t.task_id] != -1]
 
 
 
