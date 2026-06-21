@@ -258,7 +258,8 @@ def create_task_objects_from_task_dict_for_weekly_plan(tasks: list[dict]) -> lis
 def calculate_priorities_for_current_week(task: dict) -> list[float]:
     priorities = []
     for day_offset in range(7):
-        future_time = datetime.now().replace(hour=START_OF_DAY_HOUR, minute=0, second=0, microsecond=0) + timedelta(days=day_offset)
+        future_time = datetime.now().replace(
+            hour=START_OF_DAY_HOUR, minute=0, second=0, microsecond=0) + timedelta(days=day_offset)
         task["priority"] = calculate_weekly_priority(task, future_time)
         priorities.append(task["priority"])
     return priorities

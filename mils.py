@@ -153,25 +153,18 @@ class MILS:
         return perturbed_sol
 
     def run(self):
-        """ Main MILS loop as described in the paper """
-        # Step 1: Initialization
+        """ Main MILS loop"""
         s = self.greedy_randomized_construction()
         s = self.local_search(s)
         self.update_archive(s)
         
-        # Iterated Local Search Loop
         for iteration in range(self.max_iterations):
-            # Perturbation
             s_prime = self.perturbation(s)
             
-            # Local Search
             s_double_prime = self.local_search(s_prime)
             
-            # Update Pareto Archive
             self.update_archive(s_double_prime)
             
-            # Acceptance Criterion: Typically, MILS accepts the new solution if it
-            # helps diversity or is non-dominated relative to the current 's'
             if s_double_prime.dominates(s) or random.random() < 0.3: # 30% chance to accept sideways moves
                 s = s_double_prime
 
